@@ -209,6 +209,17 @@ window.API = (function () {
       });
     }
 
+    /* Returning visitor with an older copy: show it now, refresh in the background. */
+    if (!force && cached && options && typeof options.onUpdate === "function") {
+      callApi({ action: "all", refresh: "" }).then(function (data) {
+        var t2 = normalizeTree(data.tree || data);
+        var s2 = normalizeSheet(data.sheet);
+        writeCache(t2, s2);
+        options.onUpdate({ tree: t2, sheet: s2, source: "api", updated: Date.now() });
+      }).catch(function () {});
+      return Promise.resolve({ tree: cached.tree, sheet: cached.sheet || { announcements: [] }, source: "cache", updated: cached.t });
+    }
+
     return callApi({ action: "all", refresh: force ? "1" : "" })
       .then(function (data) {
         var tree = normalizeTree(data.tree || data);

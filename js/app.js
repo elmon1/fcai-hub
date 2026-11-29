@@ -446,7 +446,7 @@
     renderShell();
     renderMain();
 
-    API.load({}).then(onData).catch(onError);
+    API.load({ onUpdate: onData }).then(onData).catch(onError);
 
     window.addEventListener("online", function () { state.offline = false; renderMain(); });
     window.addEventListener("offline", function () { state.offline = true; renderMain(); });
