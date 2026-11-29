@@ -80,7 +80,7 @@ window.APP_CONFIG = {
 
   /* 10) WhatsApp support button. Number in international format, digits only. */
   SUPPORT: {
-    whatsapp: "201021844185",
-    display: "01021844185"
+    whatsapp: "201027380917",
+    display: "01027380917"
   }
 };
