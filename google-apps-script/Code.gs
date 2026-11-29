@@ -11,6 +11,7 @@
  *   ?action=all        -> { ok, tree, sheet, generated }
  *   ?action=tree       -> { ok, tree }
  *   ?action=sheet      -> { ok, sheet }
+ *   ?action=ask&q=..   -> { ok, answer }  (study assistant, needs GEMINI_API_KEY script property)
  *   &refresh=1         -> skip the server cache
  *   &callback=fn       -> JSONP wrapper
  */
@@ -31,6 +32,13 @@ var SUBJECT_IDS = [
 var CACHE_SECONDS = 300; // server-side cache, 5 minutes
 var MAX_DEPTH = 6;
 
+// ---- Study assistant (optional) ----
+// Add the key in Project Settings > Script properties: GEMINI_API_KEY (never in this file).
+// Optional properties: GEMINI_MODEL (default below), ASK_DAILY_LIMIT (default 150).
+var DEFAULT_MODEL = 'gemini-3.6-flash';
+var DEFAULT_DAILY_LIMIT = 150;
+var MAX_QUESTION = 600;
+
 function doGet(e) {
   var p = (e && e.parameter) || {};
   var action = p.action || 'all';
@@ -38,6 +46,7 @@ function doGet(e) {
   try {
     var force = p.refresh === '1';
     if (action === 'tree') out = { ok: true, tree: getTree_(force) };
+    else if (action === 'ask') out = ask_(p.q, p.subject);
     else if (action === 'sheet') out = { ok: true, sheet: getSheet_() };
     else out = { ok: true, tree: getTree_(force), sheet: getSheet_(), generated: new Date().toISOString() };
   } catch (err) {
@@ -124,4 +133,66 @@ function cacheGet_(cache, key) {
   var got = cache.getAll(keys), out = '';
   for (var j = 0; j < keys.length; j++) { if (!got[keys[j]]) return null; out += got[keys[j]]; }
   return out;
+}
+
+
+// ---------------------------------------------------------------------------
+// Study assistant: calls the Gemini API with the key stored in Script
+// properties. A daily cap and a 6-hour answer cache keep a public web app
+// from burning through the free quota.
+// ---------------------------------------------------------------------------
+function ask_(question, subject) {
+  var props = PropertiesService.getScriptProperties();
+  var key = props.getProperty('GEMINI_API_KEY');
+  if (!key) return { ok: false, error: 'ai_disabled' };
+  var q = String(question || '').trim().slice(0, MAX_QUESTION);
+  if (!q) return { ok: false, error: 'empty_question' };
+  var subj = String(subject || '').slice(0, 60);
+
+  var cache = CacheService.getScriptCache();
+  var ckey = 'ask_' + Utilities.base64EncodeWebSafe(
+    Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, subj + '|' + q)).slice(0, 40);
+  var hit = cache.get(ckey);
+  if (hit) return { ok: true, answer: hit, cached: true };
+
+  var limit = Number(props.getProperty('ASK_DAILY_LIMIT')) || DEFAULT_DAILY_LIMIT;
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var day = Utilities.formatDate(new Date(), 'Africa/Cairo', 'yyyyMMdd');
+    var used = props.getProperty('ask_day') === day ? Number(props.getProperty('ask_count') || 0) : 0;
+    if (used >= limit) return { ok: false, error: 'daily_limit' };
+    props.setProperties({ ask_day: day, ask_count: String(used + 1) });
+  } finally {
+    lock.releaseLock();
+  }
+
+  var system = 'You are a friendly study assistant for first-year Software Engineering students at a faculty of ' +
+    'computers and information (FCAI). Subjects: Math 1, Physics 1, Electronics, IT Fundamentals, Personal ' +
+    'Communication, English 1, Scientific Thinking, Islamic and General Culture. ' +
+    (subj ? 'The student is asking about: ' + subj + '. ' : '') +
+    'Answer in simple Egyptian Arabic, keep technical terms in English, be short and clear, show steps for ' +
+    'problems, and give a small example. If you are not sure, say so. Do not help cheat in an exam; explain the idea instead. ' +
+    'Do not invent facts about the faculty, doctors or exam dates.';
+  var model = props.getProperty('GEMINI_MODEL') || DEFAULT_MODEL;
+  var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
+  var res = UrlFetchApp.fetch(url, {
+    method: 'post',
+    contentType: 'application/json',
+    headers: { 'x-goog-api-key': key },
+    muteHttpExceptions: true,
+    payload: JSON.stringify({
+      systemInstruction: { parts: [{ text: system }] },
+      contents: [{ role: 'user', parts: [{ text: q }] }]
+    })
+  });
+  if (res.getResponseCode() !== 200) {
+    return { ok: false, error: 'ai_error_' + res.getResponseCode() };
+  }
+  var data = JSON.parse(res.getContentText());
+  var parts = (((data.candidates || [])[0] || {}).content || {}).parts || [];
+  var answer = parts.map(function (x) { return x.text || ''; }).join('').trim();
+  if (!answer) return { ok: false, error: 'ai_empty' };
+  cache.put(ckey, answer.slice(0, 9000), 21600);
+  return { ok: true, answer: answer };
 }
