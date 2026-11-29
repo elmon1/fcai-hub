@@ -70,6 +70,7 @@
     wifi_off: '<path d="M2 2l20 20"/><path d="M8.5 15.5a5 5 0 0 1 7 0"/><path d="M5 12a10 10 0 0 1 3-2.1"/><path d="M19 12a10 10 0 0 0-8-2.9"/><path d="M12 19h.01"/>',
     chat: '<path d="M20 11.5a8 8 0 0 1-11.7 7.1L4 20l1.4-4.1A8 8 0 1 1 20 11.5Z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1.2-1.4-1.9-1-.9.6a3.6 3.6 0 0 1-1.6-1.6l.6-.9-1-1.9Z"/>',
     bell: '<path d="M6 9a6 6 0 1 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9Z"/><path d="M10 19a2 2 0 0 0 4 0"/>',
+    play: '<circle cx="12" cy="12" r="9"/><path d="m10 8.5 5.5 3.5-5.5 3.5z"/>',
     bot: '<rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9.5 16.2h5"/>',
     send: '<path d="M21 3 10 14"/><path d="M21 3l-7 18-4-7-7-4Z"/>',
     spark: '<path d="M12 3v4M12 17v4M4.5 12h4M15.5 12h4M6.3 6.3l2.8 2.8M14.9 14.9l2.8 2.8M17.7 6.3l-2.8 2.8M9.1 14.9l-2.8 2.8"/>'
@@ -321,6 +322,7 @@
     var navItems = [
       { href: "#/", key: "nav_home", ic: "home" },
       { href: "#/browse", key: "nav_browse", ic: "folder" },
+      { href: "#/explain", key: "nav_explain", ic: "play" },
       { href: "#/ask", key: "nav_ask", ic: "bot" },
       { href: "#/gpa", key: "nav_gpa", ic: "calc" },
       { href: "#/saved", key: "nav_saved", ic: "bookmark" }
@@ -355,6 +357,7 @@
             var active = (item.href === "#/" && current.name === "home") ||
               (item.href === "#/gpa" && current.name === "gpa") ||
               (item.href === "#/ask" && current.name === "ask") ||
+              (item.href === "#/explain" && current.name === "explain") ||
               (item.href === "#/saved" && current.name === "saved") ||
               (item.href === "#/browse" && (current.name === "folder" || current.name === "category" || current.name === "browse"));
             return '<button class="navbtn' + (active ? " is-active" : "") + '" data-act="nav" data-href="' + item.href + '">' +
@@ -405,6 +408,7 @@
     if (parts[0] === "saved") return { name: "saved" };
     if (parts[0] === "alerts") return { name: "alerts" };
     if (parts[0] === "ask") return { name: "ask" };
+    if (parts[0] === "explain") return { name: "explain", idx: parts[1] === undefined ? -1 : parseInt(parts[1], 10) };
     if (parts[0] === "search") return { name: "search", q: decodeURIComponent(parts.slice(1).join("/")) };
     return { name: "home" };
   }
@@ -931,6 +935,7 @@
     else if (r.name === "saved") html = savedView();
     else if (r.name === "alerts") html = alertsView();
     else if (r.name === "ask") html = askView();
+    else if (r.name === "explain") html = !window.ExplainView ? "" : (r.idx >= 0 ? window.ExplainView.subject(state.lang, esc, icon, r.idx) : window.ExplainView.home(state.lang, esc, icon));
     else if (r.name === "search") html = searchView(r.q);
     else if (r.name === "gpa") html = window.GPAView ? window.GPAView.render(state.lang, t, esc) : "";
     else html = homeView();
