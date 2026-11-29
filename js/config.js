@@ -7,7 +7,7 @@ window.APP_CONFIG = {
   /* 1) Paste the Apps Script Web App URL here after deploying Code.gs.
         It looks like: https://script.google.com/macros/s/AKfy.../exec
         Leave it empty ("") to use the bundled snapshot in data/library.json.            */
-  API_URL: "",
+  API_URL: "https://script.google.com/macros/s/AKfycbykBXJyaxHApA7zQxZvzGQXZ_nz0D1kUoMlkTu8OHa5tqps5fbMtHHIMIpOntajWx1Low/exec",
 
   /* 2) Your Drive library root folder id (the part after /folders/ in the URL). */
   ROOT_FOLDER_ID: "1iB38NCmGexQ_voAZ_6uP4q6OEQpwafbO",
