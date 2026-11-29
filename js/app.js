@@ -1,0 +1,878 @@
+/* ==========================================================================
+   FCAI Hub — application shell, router and views
+   Plain ES5-ish JavaScript, no build step, no framework.
+   ========================================================================== */
+
+(function () {
+  "use strict";
+
+  var CFG = window.APP_CONFIG;
+  var LS = {
+    theme: "fcaihub:theme",
+    lang: "fcaihub:lang",
+    layout: "fcaihub:layout",
+    stars: "fcaihub:stars",
+    recent: "fcaihub:recent"
+  };
+
+  var state = {
+    lang: "ar",
+    theme: "system",
+    layout: "grid",
+    tree: null,
+    sheet: { announcements: [], examScope: [] },
+    index: null,
+    source: "",
+    updated: 0,
+    loading: true,
+    error: null,
+    offline: !navigator.onLine,
+    sort: "name",
+    filter: "all",
+    stars: [],
+    recent: []
+  };
+
+  /* ------------------------------------------------------------- icons --- */
+
+  var ICONS = {
+    logo: '<path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H10l2 2.5h5.5A2.5 2.5 0 0 1 20 10v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M8 13h8"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/>',
+    refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    moon: '<path d="M21 13.2A8.5 8.5 0 1 1 10.8 3a7 7 0 0 0 10.2 10.2Z"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.8 2.6 15.2 0 18M12 3c-2.6 2.8-2.6 15.2 0 18"/>',
+    star: '<path d="m12 3.6 2.6 5.3 5.9.9-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.9Z"/>',
+    grid: '<rect x="3" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.6"/>',
+    list: '<path d="M8 6h13M8 12h13M8 18h13M3.6 6h.01M3.6 12h.01M3.6 18h.01"/>',
+    back: '<path d="m15 5-7 7 7 7"/>',
+    home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/>',
+    folder: '<path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2.5h7.5A2.5 2.5 0 0 1 21 10v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
+    calc: '<path d="M17 5H7l5 7-5 7h10"/>',
+    bookmark: '<path d="M6 3.5h12v17l-6-4-6 4Z"/>',
+    external: '<path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/>',
+    download: '<path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/>',
+    close: '<path d="M6 6l12 12M18 6 6 18"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6h.01"/>',
+    alert: '<path d="M12 3 2.8 20h18.4Z"/><path d="M12 9v5M12 17h.01"/>',
+    check: '<path d="m4 12.5 5 5L20 6.5"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    trash: '<path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13"/>',
+    cloud: '<path d="M7 18h10a4 4 0 0 0 .4-8 6 6 0 0 0-11.5 1.6A3.5 3.5 0 0 0 7 18Z"/>',
+    wifi_off: '<path d="M2 2l20 20"/><path d="M8.5 15.5a5 5 0 0 1 7 0"/><path d="M5 12a10 10 0 0 1 3-2.1"/><path d="M19 12a10 10 0 0 0-8-2.9"/><path d="M12 19h.01"/>',
+    spark: '<path d="M12 3v4M12 17v4M4.5 12h4M15.5 12h4M6.3 6.3l2.8 2.8M14.9 14.9l2.8 2.8M17.7 6.3l-2.8 2.8M9.1 14.9l-2.8 2.8"/>'
+  };
+
+  function icon(name, cls) {
+    return '<svg class="' + (cls || "") + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+      'stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      (ICONS[name] || "") + "</svg>";
+  }
+
+  /* ------------------------------------------------------------ helpers --- */
+
+  function t(key) {
+    var pack = window.I18N[state.lang] || window.I18N.ar;
+    return pack[key] !== undefined ? pack[key] : (window.I18N.ar[key] || key);
+  }
+
+  function esc(value) {
+    return String(value === undefined || value === null ? "" : value)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
+  function readJSON(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (err) { return fallback; }
+  }
+
+  function writeJSON(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (err) {}
+  }
+
+  function fmtSize(bytes) {
+    var n = Number(bytes) || 0;
+    if (n <= 0) return "—";
+    var units = ["B", "KB", "MB", "GB"];
+    var i = 0;
+    while (n >= 1024 && i < units.length - 1) { n = n / 1024; i++; }
+    return (n >= 10 || i === 0 ? Math.round(n) : n.toFixed(1)) + " " + units[i];
+  }
+
+  function fmtDate(value) {
+    if (!value) return "";
+    var d = new Date(value);
+    if (isNaN(d.getTime())) return "";
+    try {
+      return new Intl.DateTimeFormat(state.lang === "ar" ? "ar-EG" : "en-GB",
+        { day: "numeric", month: "short", year: "numeric" }).format(d);
+    } catch (err) {
+      return d.toISOString().slice(0, 10);
+    }
+  }
+
+  function relTime(ts) {
+    if (!ts) return "";
+    var diff = Math.max(0, Date.now() - Number(ts));
+    var mins = Math.round(diff / 60000);
+    if (mins < 1) return state.lang === "ar" ? "الآن" : "just now";
+    if (mins < 60) return state.lang === "ar" ? "من " + mins + " دقيقة" : mins + " min ago";
+    var hours = Math.round(mins / 60);
+    if (hours < 24) return state.lang === "ar" ? "من " + hours + " ساعة" : hours + "h ago";
+    var days = Math.round(hours / 24);
+    return state.lang === "ar" ? "من " + days + " يوم" : days + "d ago";
+  }
+
+  function fileKind(mime, name) {
+    var m = String(mime || "").toLowerCase();
+    var ext = String(name || "").split(".").pop().toLowerCase();
+    if (m.indexOf("pdf") > -1 || ext === "pdf") return "pdf";
+    if (m.indexOf("presentation") > -1 || m.indexOf("powerpoint") > -1 || /^(ppt|pptx|key)$/.test(ext)) return "ppt";
+    if (m.indexOf("word") > -1 || m.indexOf("document") > -1 || /^(doc|docx|rtf|txt)$/.test(ext)) return "doc";
+    if (m.indexOf("sheet") > -1 || m.indexOf("excel") > -1 || /^(xls|xlsx|csv)$/.test(ext)) return "xls";
+    if (m.indexOf("zip") > -1 || m.indexOf("rar") > -1 || /^(zip|rar|7z|tar|gz)$/.test(ext)) return "zip";
+    if (m.indexOf("video") > -1 || /^(mp4|mkv|mov|avi|webm)$/.test(ext)) return "vid";
+    if (m.indexOf("audio") > -1 || /^(mp3|m4a|wav|ogg|aac)$/.test(ext)) return "aud";
+    if (m.indexOf("image") > -1 || /^(jpg|jpeg|png|gif|webp|heic)$/.test(ext)) return "img";
+    if (m.indexOf("shortcut") > -1) return "link";
+    return "file";
+  }
+
+  var KIND_LABEL = { pdf: "PDF", ppt: "PPT", doc: "DOC", xls: "XLS", zip: "ZIP", vid: "MP4", aud: "AUD", img: "IMG", link: "LNK", file: "FILE", folder: "DIR" };
+  var KIND_GROUP = { pdf: "pdf", ppt: "slides", doc: "docs", xls: "docs", zip: "other", vid: "video", aud: "audio", img: "image", link: "other", file: "other", folder: "folder" };
+
+  function fileBadge(kind) {
+    return '<span class="fic fic--' + kind + '" aria-hidden="true">' + (KIND_LABEL[kind] || "FILE") + "</span>";
+  }
+
+  function driveViewUrl(id) { return "https://drive.google.com/file/d/" + encodeURIComponent(id) + "/view"; }
+  function driveFolderUrl(id) { return "https://drive.google.com/drive/folders/" + encodeURIComponent(id); }
+
+  function driveDownloadUrl(node) {
+    var mime = String(node.mime || "");
+    if (mime === "application/vnd.google-apps.document") return "https://docs.google.com/document/d/" + node.id + "/export?format=docx";
+    if (mime === "application/vnd.google-apps.spreadsheet") return "https://docs.google.com/spreadsheets/d/" + node.id + "/export?format=xlsx";
+    if (mime === "application/vnd.google-apps.presentation") return "https://docs.google.com/presentation/d/" + node.id + "/export/pptx";
+    return "https://drive.google.com/uc?export=download&id=" + encodeURIComponent(node.id);
+  }
+
+  function isStarred(id) { return state.stars.indexOf(id) > -1; }
+
+  function toast(message) {
+    var el = document.getElementById("toast");
+    if (!el) return;
+    el.textContent = message;
+    el.classList.add("is-on");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { el.classList.remove("is-on"); }, 2200);
+  }
+
+  /* ------------------------------------------------------------ indexing -- */
+
+  function buildIndex(root) {
+    var byId = new Map();
+    var files = [];
+    var folders = [];
+    var categories = new Map();
+    var countCache = new Map();
+
+    function walk(node, trail) {
+      byId.set(node.id, { node: node, trail: trail });
+      if (node.type === "folder") {
+        folders.push({ node: node, trail: trail });
+        (node.children || []).forEach(function (child) { walk(child, trail.concat(node)); });
+      } else {
+        files.push({ node: node, trail: trail });
+        var cat = trail[2];
+        if (cat) {
+          if (!categories.has(cat.name)) categories.set(cat.name, { node: cat, files: [], subjects: {} });
+          var bucket = categories.get(cat.name);
+          bucket.files.push({ node: node, trail: trail });
+          bucket.subjects[trail[1] ? trail[1].name : ""] = true;
+        }
+      }
+    }
+    walk(root, []);
+
+    function countFiles(node) {
+      if (countCache.has(node.id)) return countCache.get(node.id);
+      var total = node.type === "file" ? 1 : (node.children || []).reduce(function (sum, c) { return sum + countFiles(c); }, 0);
+      countCache.set(node.id, total);
+      return total;
+    }
+    folders.forEach(function (f) { f.count = countFiles(f.node); });
+    var totalSize = files.reduce(function (sum, f) { return sum + (Number(f.node.size) || 0); }, 0);
+
+    return {
+      byId: byId,
+      files: files,
+      folders: folders,
+      categories: categories,
+      subjects: (root.children || []).filter(function (c) { return c.type === "folder"; }),
+      counts: countCache,
+      totalFiles: files.length,
+      totalFolders: folders.length,
+      totalSize: totalSize
+    };
+  }
+
+  function allFilesFlat() {
+    return state.index ? state.index.files : [];
+  }
+
+  function fileRow(entry, options) {
+    var node = entry.node;
+    var kind = fileKind(node.mime, node.name);
+    var starred = isStarred(node.id);
+    var trail = entry.trail.slice(1).map(function (n) { return n.name; }).join(" › ");
+    return '' +
+      '<div class="item" data-act="open" data-id="' + esc(node.id) + '" role="button" tabindex="0" aria-label="' + esc(node.name) + '">' +
+        fileBadge(kind) +
+        '<div class="item__main">' +
+          '<div class="item__name">' + esc(node.name) + "</div>" +
+          '<div class="item__meta">' +
+            (options && options.showTrail && trail ? "<span>" + esc(trail) + "</span>" : "") +
+            '<span dir="ltr">' + fmtSize(node.size) + "</span>" +
+            (node.updated ? '<span dir="ltr">' + fmtDate(node.updated) + "</span>" : "") +
+          "</div>" +
+        "</div>" +
+        '<div class="item__actions">' +
+          '<button class="item__star' + (starred ? " is-on" : "") + '" data-act="star" data-id="' + esc(node.id) + '" ' +
+            'aria-label="' + esc(starred ? t("unstar") : t("star")) + '" title="' + esc(starred ? t("unstar") : t("star")) + '">' +
+            icon("star") + "</button>" +
+          '<a class="item__star" href="' + esc(driveDownloadUrl(node)) + '" target="_blank" rel="noopener" ' +
+            'data-stop="1" aria-label="' + esc(t("download")) + '" title="' + esc(t("download")) + '">' + icon("download") + "</a>" +
+        "</div>" +
+      "</div>";
+  }
+
+  function folderRow(entry) {
+    var node = entry.node;
+    var count = state.index.counts.get(node.id) || 0;
+    return '' +
+      '<button class="item" data-act="nav" data-href="#/f/' + esc(node.id) + '">' +
+        '<span class="fic fic--folder" aria-hidden="true">' + icon("folder") + "</span>" +
+        '<span class="item__main">' +
+          '<span class="item__name">' + esc(node.name) + "</span>" +
+          '<span class="item__meta"><span>' + count + " " + t("folder_files") + "</span></span>" +
+        "</span>" +
+      "</button>";
+  }
+
+  /* ------------------------------------------------------------- theme ---- */
+
+  function resolvedTheme() {
+    if (state.theme === "light" || state.theme === "dark") return state.theme;
+    try {
+      return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+    } catch (err) { return "dark"; }
+  }
+
+  function applyTheme() {
+    var mode = resolvedTheme();
+    document.documentElement.setAttribute("data-theme", mode);
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", mode === "dark" ? "#070a12" : "#eef1f8");
+  }
+
+  function cycleTheme() {
+    state.theme = state.theme === "system" ? "light" : state.theme === "light" ? "dark" : "system";
+    try { localStorage.setItem(LS.theme, state.theme); } catch (err) {}
+    applyTheme();
+    renderShell();
+    var btn = document.querySelector('[data-act="theme"]');
+    if (btn) btn.title = t("theme") + " — " + t("theme_" + state.theme);
+  }
+
+  function applyLang() {
+    document.documentElement.setAttribute("lang", state.lang);
+    document.documentElement.setAttribute("dir", state.lang === "ar" ? "rtl" : "ltr");
+  }
+
+  function setLang(lang) {
+    state.lang = lang;
+    try { localStorage.setItem(LS.lang, lang); } catch (err) {}
+    applyLang();
+    renderShell();
+    renderMain();
+  }
+
+  /* -------------------------------------------------------------- shell --- */
+
+  function renderShell() {
+    var app = document.getElementById("app");
+    if (!app) return;
+    var themeIcon = state.theme === "light" ? "sun" : state.theme === "dark" ? "moon" : "cloud";
+    var navItems = [
+      { href: "#/", key: "nav_home", ic: "home" },
+      { href: "#/browse", key: "nav_browse", ic: "folder" },
+      { href: "#/gpa", key: "nav_gpa", ic: "calc" },
+      { href: "#/saved", key: "nav_saved", ic: "bookmark" }
+    ];
+    var current = route();
+
+    app.innerHTML = '' +
+      '<div class="shell">' +
+        '<header class="topbar"><div class="topbar__inner">' +
+          '<a class="brand" href="#/" data-act="nav" data-href="#/">' +
+            '<span class="brand__mark">' + icon("logo") + "</span>" +
+            '<span class="brand__text"><span class="brand__title">' + esc(t("brand")) + "</span>" +
+            '<span class="brand__sub">' + esc(t("tagline")) + "</span></span>" +
+          "</a>" +
+          '<div class="search">' + icon("search") +
+            '<input id="q" type="search" autocomplete="off" placeholder="' + esc(t("search_ph")) + '" ' +
+              'aria-label="' + esc(t("search_ph")) + '" value="' + esc(current.name === "search" ? current.q : "") + '" />' +
+            '<kbd>/</kbd>' +
+          "</div>" +
+          '<div class="actions">' +
+            '<button class="icon-btn icon-btn--accent" data-act="sync" title="' + esc(t("sync")) + '" aria-label="' + esc(t("sync")) + '">' + icon("refresh") + "</button>" +
+            '<button class="lang-btn" data-act="lang" title="' + esc(t("language")) + '" aria-label="' + esc(t("language")) + '">' +
+              icon("globe") + "<span>" + (state.lang === "ar" ? "EN" : "ع") + "</span></button>" +
+            '<button class="icon-btn" data-act="theme" title="' + esc(t("theme")) + '" aria-label="' + esc(t("theme")) + '">' + icon(themeIcon) + "</button>" +
+          "</div>" +
+        "</div></header>" +
+        '<main class="main" id="main" tabindex="-1"></main>' +
+        '<nav class="bottomnav" aria-label="' + esc(t("nav_home")) + '"><div class="bottomnav__inner">' +
+          navItems.map(function (item) {
+            var active = (item.href === "#/" && current.name === "home") ||
+              (item.href === "#/gpa" && current.name === "gpa") ||
+              (item.href === "#/saved" && current.name === "saved") ||
+              (item.href === "#/browse" && (current.name === "folder" || current.name === "category" || current.name === "browse"));
+            return '<button class="navbtn' + (active ? " is-active" : "") + '" data-act="nav" data-href="' + item.href + '">' +
+              icon(item.ic) + "<span>" + esc(t(item.key)) + "</span></button>";
+          }).join("") +
+        "</div></nav>" +
+        '<footer class="footer"><span>' + esc(t("footer_note")) + "</span>" +
+          "<span>" + esc(t("footer_sync")) + ": " + esc(state.updated ? relTime(state.updated) : "—") + "</span></footer>" +
+      "</div>";
+
+    var input = document.getElementById("q");
+    if (input) {
+      input.addEventListener("input", onSearchInput);
+      input.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") { input.value = ""; go("#/"); input.blur(); }
+      });
+    }
+  }
+
+  var searchTimer = null;
+  function onSearchInput(e) {
+    var value = e.target.value;
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(function () {
+      var trimmed = value.trim();
+      if (trimmed.length === 0) {
+        if (route().name === "search") go("#/");
+      } else {
+        go("#/search/" + encodeURIComponent(trimmed));
+      }
+    }, 180);
+  }
+
+  /* -------------------------------------------------------------- router -- */
+
+  function route() {
+    var hash = location.hash.replace(/^#\/?/, "");
+    var parts = hash.split("/").filter(function (p) { return p.length; });
+    if (!parts.length) return { name: "home" };
+    if (parts[0] === "f") return { name: "folder", id: parts[1] || "" };
+    if (parts[0] === "c") return { name: "category", key: decodeURIComponent(parts.slice(1).join("/")) };
+    if (parts[0] === "browse") return { name: "browse" };
+    if (parts[0] === "gpa") return { name: "gpa" };
+    if (parts[0] === "saved") return { name: "saved" };
+    if (parts[0] === "search") return { name: "search", q: decodeURIComponent(parts.slice(1).join("/")) };
+    return { name: "home" };
+  }
+
+  function go(hash) {
+    if (location.hash === hash) { renderMain(); return; }
+    location.hash = hash;
+  }
+
+  window.addEventListener("hashchange", function () {
+    renderMain();
+    var input = document.getElementById("q");
+    var r = route();
+    if (input && r.name !== "search") input.value = "";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  /* ---------------------------------------------------------------- boot -- */
+
+  function boot() {
+    try {
+      state.lang = localStorage.getItem(LS.lang) || CFG.DEFAULT_LANG || "ar";
+      state.theme = localStorage.getItem(LS.theme) || CFG.DEFAULT_THEME || "system";
+      state.layout = localStorage.getItem(LS.layout) || "grid";
+    } catch (err) {}
+    state.stars = readJSON(LS.stars, []);
+    state.recent = readJSON(LS.recent, []);
+    if (!Array.isArray(state.stars)) state.stars = [];
+    if (!Array.isArray(state.recent)) state.recent = [];
+
+    applyTheme();
+    applyLang();
+    renderShell();
+    renderMain();
+
+    API.load({}).then(onData).catch(onError);
+
+    window.addEventListener("online", function () { state.offline = false; renderMain(); });
+    window.addEventListener("offline", function () { state.offline = true; renderMain(); });
+
+    try {
+      window.matchMedia("(prefers-color-scheme: light)").addEventListener("change", function () {
+        if (state.theme === "system") applyTheme();
+      });
+    } catch (err) {}
+
+    document.addEventListener("click", onClick);
+    document.addEventListener("keydown", onKeydown);
+
+    if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("./sw.js").catch(function () {});
+      });
+    }
+  }
+
+  function onData(res) {
+    state.tree = res.tree;
+    state.sheet = res.sheet || { announcements: [], examScope: [] };
+    state.source = res.source;
+    state.updated = res.updated;
+    state.loading = false;
+    state.error = res.stale ? (res.error || "stale") : null;
+    state.index = buildIndex(res.tree);
+    renderShell();
+    renderMain();
+  }
+
+  function onError(err) {
+    state.loading = false;
+    state.error = String(err && err.message ? err.message : err);
+    renderMain();
+  }
+
+  function sync(force) {
+    var btn = document.querySelector('[data-act="sync"]');
+    if (btn) btn.classList.add("is-busy");
+    return API.load({ force: force !== false })
+      .then(function (res) {
+        onData(res);
+        toast(t("toast_synced"));
+      })
+      .catch(function () {
+        toast(t("toast_sync_fail"));
+      })
+      .then(function () {
+        var again = document.querySelector('[data-act="sync"]');
+        if (again) again.classList.remove("is-busy");
+      });
+  }
+
+  /* ------------------------------------------------------------- events --- */
+
+  function onClick(e) {
+    var stop = e.target.closest ? e.target.closest("[data-stop]") : null;
+    if (stop) { e.stopPropagation(); return; }
+
+    var el = e.target.closest ? e.target.closest("[data-act]") : null;
+    if (!el) return;
+    var act = el.getAttribute("data-act");
+
+    if (act === "nav") { e.preventDefault(); go(el.getAttribute("data-href")); return; }
+    if (act === "sync") { e.preventDefault(); sync(true); return; }
+    if (act === "theme") { e.preventDefault(); cycleTheme(); return; }
+    if (act === "lang") { e.preventDefault(); setLang(state.lang === "ar" ? "en" : "ar"); return; }
+    if (act === "layout") { e.preventDefault(); state.layout = el.getAttribute("data-value"); try { localStorage.setItem(LS.layout, state.layout); } catch (err) {} renderMain(); return; }
+    if (act === "sort") { e.preventDefault(); state.sort = el.value || el.getAttribute("data-value"); renderMain(); return; }
+    if (act === "filter") { e.preventDefault(); state.filter = el.getAttribute("data-value"); renderMain(); return; }
+    if (act === "star") { e.preventDefault(); toggleStar(el.getAttribute("data-id")); return; }
+    if (act === "open") { e.preventDefault(); openFile(el.getAttribute("data-id")); return; }
+    if (act === "back") { e.preventDefault(); history.back(); return; }
+    if (act === "retry") { e.preventDefault(); state.loading = true; state.error = null; renderMain(); API.load({ force: true }).then(onData).catch(onError); return; }
+    if (act === "browse-all") { e.preventDefault(); go("#/browse"); return; }
+  }
+
+  function onKeydown(e) {
+    if (e.key === "/" && !/input|textarea|select/i.test(document.activeElement.tagName)) {
+      var input = document.getElementById("q");
+      if (input) { e.preventDefault(); input.focus(); input.select(); }
+    }
+    if (e.key === "Enter") {
+      var el = document.activeElement;
+      if (el && el.getAttribute && el.getAttribute("data-act") === "open") {
+        e.preventDefault();
+        openFile(el.getAttribute("data-id"));
+        return;
+      }
+    }
+    if (e.key === "Escape") {
+      var active = document.activeElement;
+      if (active && active.id === "q") { active.blur(); }
+    }
+  }
+
+  function toggleStar(id) {
+    if (!id) return;
+    var i = state.stars.indexOf(id);
+    if (i > -1) { state.stars.splice(i, 1); toast(t("toast_removed")); }
+    else { state.stars.push(id); toast(t("toast_saved")); }
+    writeJSON(LS.stars, state.stars);
+    renderMain();
+  }
+
+  function openFile(id) {
+    var entry = state.index && state.index.byId.get(id);
+    if (!entry) return;
+    var node = entry.node;
+    if (node.type === "folder") { go("#/f/" + node.id); return; }
+    state.recent = [{ id: node.id, at: Date.now() }].concat(
+      state.recent.filter(function (r) { return r.id !== node.id; })
+    ).slice(0, 8);
+    writeJSON(LS.recent, state.recent);
+    window.open(driveViewUrl(node.id), "_blank", "noopener");
+  }
+
+  /* --------------------------------------------------------------- views -- */
+
+  function renderMain() {
+    var main = document.getElementById("main");
+    if (!main) return;
+    var r = route();
+
+    if (state.loading) { main.innerHTML = loadingView(); return; }
+    if (!state.index) { main.innerHTML = errorView(); return; }
+
+    var html;
+    if (r.name === "folder") html = folderView(r.id);
+    else if (r.name === "browse") html = browseView();
+    else if (r.name === "category") html = categoryView(r.key);
+    else if (r.name === "saved") html = savedView();
+    else if (r.name === "search") html = searchView(r.q);
+    else if (r.name === "gpa") html = window.GPAView ? window.GPAView.render(state.lang, t, esc) : "";
+    else html = homeView();
+
+    main.innerHTML = html;
+    if (r.name === "gpa" && window.GPAView) window.GPAView.mount(main);
+  }
+
+  function loadingView() {
+    var blocks = "";
+    for (var i = 0; i < 6; i++) blocks += '<div class="skeleton" style="height:150px"></div>';
+    return '<div class="skeleton" style="height:170px;margin-bottom:16px"></div>' +
+      '<div class="grid">' + blocks + "</div>";
+  }
+
+  function errorView() {
+    return '<div class="empty"><p class="empty__title">' + esc(t("banner_error")) + "</p>" +
+      "<p>" + esc(state.error || "") + "</p>" +
+      '<p style="margin-top:14px"><button class="btn btn--primary" data-act="retry">' + icon("refresh") +
+      esc(t("retry")) + "</button></p></div>";
+  }
+
+  function banners() {
+    var out = "";
+    if (state.source === "demo") {
+      out += '<div class="banner banner--info">' + icon("info") + "<span>" + esc(t("banner_demo")) + "</span></div>";
+    }
+    if (state.offline) {
+      out += '<div class="banner">' + icon("wifi_off") + "<span>" + esc(t("banner_offline")) + "</span></div>";
+    } else if (state.error) {
+      out += '<div class="banner">' + icon("alert") + "<span>" + esc(t("banner_error")) + " " + esc(state.error) + "</span></div>";
+    }
+    return out;
+  }
+
+  function homeView() {
+    var idx = state.index;
+    var student = CFG.STUDENT || {};
+    var name = student.name || "";
+    var level = state.lang === "ar" ? (student.levelAr || "") : (student.levelEn || "");
+    var faculty = state.lang === "ar" ? (student.facultyAr || "") : (student.facultyEn || "");
+    var major = state.lang === "ar" ? (student.majorAr || "") : (student.majorEn || "");
+
+    var html = banners();
+
+    html += '<section class="hero">' +
+      '<span class="hero__eyebrow">' + icon("spark") +
+        esc((name ? t("hello") + " " + name + " · " : "") + faculty + (level ? " · " + level : "")) + "</span>" +
+      '<h1 class="hero__title"><span>' + esc(t("hero_title")) + "</span></h1>" +
+      '<p class="hero__text">' + esc(t("hero_text")) + "</p>" +
+      '<div class="hero__meta">' +
+        '<span class="pill">' + esc(t("chip_level")) + ": " + esc(level) + "</span>" +
+        '<span class="pill">' + esc(t("chip_group")) + " " + esc(student.group || "—") + "</span>" +
+        (major ? '<span class="pill">' + esc(major) + "</span>" : "") +
+        '<span class="pill ' + (state.offline ? "pill--warn" : "pill--ok") + '"><span class="dot"></span>' +
+          esc(state.updated ? relTime(state.updated) : t("loading")) + "</span>" +
+      "</div>" +
+      '<div class="stats">' +
+        stat(idx.subjects.length, t("stat_subjects")) +
+        stat(idx.totalFiles, t("stat_files")) +
+        stat(idx.totalFolders, t("stat_folders")) +
+        stat(fmtSize(idx.totalSize), t("stat_size")) +
+      "</div>" +
+    "</section>";
+
+    var announcements = (state.sheet.announcements || []).slice().sort(function (a, b) {
+      if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+      return String(b.date).localeCompare(String(a.date));
+    });
+    if (announcements.length) {
+      html += '<section class="section"><div class="section__head"><h2 class="section__title">' +
+        esc(t("sec_announcements")) + '</h2></div><div class="alerts">' +
+        announcements.slice(0, 4).map(announcementCard).join("") + "</div></section>";
+    }
+
+    var cats = Array.from(idx.categories.values()).sort(function (a, b) { return b.files.length - a.files.length; });
+    if (cats.length) {
+      html += '<section class="section"><div class="section__head"><h2 class="section__title">' +
+        esc(t("sec_categories")) + "</h2><p class=\"section__hint\">" +
+        (state.lang === "ar" ? "كل المواد مع بعض" : "across all subjects") + "</p></div><div class=\"chips\">" +
+        cats.map(function (c) {
+          return '<button class="chip" data-act="nav" data-href="#/c/' + encodeURIComponent(c.node.name) + '">' +
+            esc(c.node.name) + '<span class="chip__count">' + c.files.length + "</span></button>";
+        }).join("") + "</div></section>";
+    }
+
+    html += '<section class="section"><div class="section__head"><h2 class="section__title">' +
+      esc(t("sec_subjects")) + "</h2><p class=\"section__hint\">" + idx.subjects.length + " " + esc(t("stat_subjects")) +
+      "</p></div><div class=\"grid\">" + idx.subjects.map(subjectCard).join("") + "</div></section>";
+
+    var scope = (state.sheet.examScope || []);
+    if (scope.length) {
+      html += '<section class="section"><div class="section__head"><h2 class="section__title">' +
+        esc(t("sec_scope")) + "</h2></div><div class=\"panel\">" +
+        scope.map(function (row) {
+          return '<div style="padding:10px 0;border-bottom:1px solid var(--stroke)">' +
+            '<div style="font-weight:700;font-size:.88rem">' + esc(row.subject) + "</div>" +
+            '<div style="color:var(--muted);font-size:.82rem">' + esc(row.scope) + "</div>" +
+            (row.notes ? '<div style="color:var(--muted);font-size:.76rem;margin-top:2px">' + esc(row.notes) + "</div>" : "") +
+            "</div>";
+        }).join("") + "</div></section>";
+    }
+
+    var recents = state.recent.map(function (r) { return idx.byId.get(r.id); }).filter(Boolean);
+    if (recents.length) {
+      html += '<section class="section"><div class="section__head"><h2 class="section__title">' +
+        esc(t("sec_recent")) + "</h2></div><div class=\"items\">" +
+        recents.map(function (entry) { return fileRow(entry, { showTrail: true }); }).join("") + "</div></section>";
+    }
+
+    return html;
+  }
+
+  function stat(num, label) {
+    return '<div class="stat"><div class="stat__num" dir="auto">' + esc(num) + '</div><div class="stat__label">' + esc(label) + "</div></div>";
+  }
+
+  function announcementCard(a) {
+    var tone = a.type === "warning" ? "warn" : a.type === "danger" || a.type === "exam" ? "danger" : a.type === "success" ? "ok" : "";
+    var ic = tone === "warn" ? "alert" : tone === "danger" ? "alert" : tone === "ok" ? "check" : "info";
+    return '<div class="alert ' + (tone ? "alert--" + tone : "") + '">' +
+      '<div class="alert__icon">' + icon(ic) + "</div>" +
+      '<div class="alert__body"><p class="alert__title">' + esc(a.title) +
+        (a.date ? ' <span class="alert__date">' + esc(fmtDate(a.date)) + "</span>" : "") + "</p>" +
+        (a.body ? '<p class="alert__text">' + esc(a.body) + "</p>" : "") +
+        (a.link ? '<p style="margin:6px 0 0"><a class="btn btn--sm" href="' + esc(a.link) + '" target="_blank" rel="noopener">' +
+          esc(t("open")) + icon("external") + "</a></p>" : "") +
+      "</div></div>";
+  }
+
+  function subjectCard(node) {
+    var count = state.index.counts.get(node.id) || 0;
+    var cats = (node.children || []).filter(function (c) { return c.type === "folder"; }).slice(0, 3);
+    return '<button class="subject" data-act="nav" data-href="#/f/' + esc(node.id) + '">' +
+      '<span class="subject__top"><span class="subject__icon">' + icon("folder") + "</span></span>" +
+      '<span class="subject__name">' + esc(node.name) + "</span>" +
+      '<span class="subject__meta"><span>' + count + " " + esc(t("folder_files")) + "</span>" +
+        ((node.children || []).length ? "<span>· " + (node.children || []).length + " " + esc(t("folder_folders")) + "</span>" : "") +
+      "</span>" +
+      '<span class="subject__cats">' + cats.map(function (c) {
+        return '<span class="subject__cat">' + esc(c.name) + "</span>";
+      }).join("") + "</span>" +
+    "</button>";
+  }
+
+  function crumbs(trail, current) {
+    var parts = ['<button data-act="nav" data-href="#/">' + icon("home") + " " + esc(t("home_crumb")) + "</button>"];
+    trail.forEach(function (node, i) {
+      parts.push('<span class="sep">' + icon("back", "flip") + "</span>");
+      if (i === trail.length - 1) parts.push('<span class="current">' + esc(node.name) + "</span>");
+      else parts.push('<button data-act="nav" data-href="#/f/' + esc(node.id) + '">' + esc(node.name) + "</button>");
+    });
+    if (current) {
+      parts.push('<span class="sep">' + icon("back", "flip") + "</span>");
+      parts.push('<span class="current">' + esc(current) + "</span>");
+    }
+    return '<div class="crumbs">' + parts.join("") + "</div>";
+  }
+
+  function toolbar(total) {
+    var filters = [
+      { k: "all", label: t("filter_all") },
+      { k: "pdf", label: t("filter_pdf") },
+      { k: "slides", label: t("filter_slides") },
+      { k: "docs", label: t("filter_docs") },
+      { k: "video", label: t("filter_video") },
+      { k: "audio", label: t("filter_audio") },
+      { k: "image", label: t("filter_image") },
+      { k: "other", label: t("filter_other") }
+    ];
+    return '<div class="toolbar">' +
+      '<div class="chips">' + filters.map(function (f) {
+        return '<button class="chip' + (state.filter === f.k ? " is-active" : "") + '" data-act="filter" data-value="' + f.k + '">' +
+          esc(f.label) + "</button>";
+      }).join("") + "</div>" +
+      '<div class="toolbar__spacer"></div>' +
+      (total ? '<span class="pill">' + total + " " + esc(t("folder_files")) + "</span>" : "") +
+      '<select class="select" data-act="sort" aria-label="' + esc(t("sort")) + '">' +
+        ["name", "date", "size", "type"].map(function (s) {
+          return '<option value="' + s + '"' + (state.sort === s ? " selected" : "") + ">" + esc(t("sort_" + s)) + "</option>";
+        }).join("") + "</select>" +
+      '<div class="seg">' +
+        '<button data-act="layout" data-value="grid" aria-pressed="' + (state.layout === "grid") + '" title="' + esc(t("view_grid")) + '">' + icon("grid") + "</button>" +
+        '<button data-act="layout" data-value="list" aria-pressed="' + (state.layout === "list") + '" title="' + esc(t("view_list")) + '">' + icon("list") + "</button>" +
+      "</div></div>";
+  }
+
+  function sortEntries(list) {
+    var copy = list.slice();
+    copy.sort(function (a, b) {
+      var an = a.node, bn = b.node;
+      if (state.sort === "date") return String(bn.updated || "").localeCompare(String(an.updated || ""));
+      if (state.sort === "size") return (Number(bn.size) || 0) - (Number(an.size) || 0);
+      if (state.sort === "type") {
+        var ak = fileKind(an.mime, an.name), bk = fileKind(bn.mime, bn.name);
+        if (ak !== bk) return ak.localeCompare(bk);
+      }
+      return String(an.name).localeCompare(String(bn.name), state.lang === "ar" ? "ar" : "en", { numeric: true });
+    });
+    return copy;
+  }
+
+  function filterEntries(list) {
+    if (state.filter === "all") return list;
+    return list.filter(function (e) {
+      return KIND_GROUP[fileKind(e.node.mime, e.node.name)] === state.filter;
+    });
+  }
+
+  function folderView(id) {
+    var entry = state.index.byId.get(id);
+    if (!entry) {
+      return '<div class="empty"><p class="empty__title">' + esc(t("empty_title")) + "</p>" +
+        '<p><a class="btn btn--sm" href="#/">' + esc(t("home_crumb")) + "</a></p></div>";
+    }
+    var node = entry.node;
+    var trail = entry.trail.concat([node]);
+    var children = node.children || [];
+    var subfolders = children.filter(function (c) { return c.type === "folder"; });
+    var files = filterEntries(children.filter(function (c) { return c.type === "file"; })
+      .map(function (c) { return { node: c, trail: trail }; }));
+
+    var html = crumbs(trail.slice(1));
+    html += '<div class="folder-head"><span class="folder-head__icon">' + icon("folder") + "</span>" +
+      '<div><h1 class="folder-head__title">' + esc(node.name) + "</h1>" +
+      '<div class="folder-head__meta"><span>' + (state.index.counts.get(node.id) || 0) + " " + esc(t("folder_files")) + "</span>" +
+      (subfolders.length ? "<span>· " + subfolders.length + " " + esc(t("folder_folders")) + "</span>" : "") +
+      "<span>· " + esc(t("stat_updated")) + " " + esc(relTime(state.updated)) + "</span></div></div>" +
+      '<a class="btn btn--sm" style="margin-inline-start:auto" href="' + esc(driveFolderUrl(node.id)) +
+        '" target="_blank" rel="noopener">' + esc(t("open_drive")) + icon("external") + "</a></div>";
+
+    html += toolbar(files.length);
+
+    if (!children.length) {
+      return html + '<div class="empty"><p class="empty__title">' + esc(t("folder_empty")) + "</p><p>" + esc(t("folder_empty_text")) + "</p></div>";
+    }
+
+    if (subfolders.length) {
+      html += '<div class="items items--grid" style="margin-bottom:14px">' +
+        subfolders.map(function (f) { return folderRow({ node: f, trail: trail }); }).join("") + "</div>";
+    }
+
+    if (files.length) {
+      html += '<div class="items ' + (state.layout === "grid" ? "items--grid" : "") + '">' +
+        sortEntries(files).map(function (e) { return fileRow(e); }).join("") + "</div>";
+    } else if (!subfolders.length) {
+      html += '<div class="empty"><p class="empty__title">' + esc(t("empty_title")) + "</p><p>" + esc(t("empty_search")) + "</p></div>";
+    }
+    return html;
+  }
+
+  function browseView() {
+    var idx = state.index;
+    var cats = Array.from(idx.categories.values()).sort(function (a, b) { return b.files.length - a.files.length; });
+    var html = '<div class="section__head"><h1 class="section__title">' + esc(t("sec_subjects")) + "</h1>" +
+      '<p class="section__hint">' + idx.totalFiles + " " + esc(t("stat_files")) + "</p></div>";
+    html += '<div class="grid">' + idx.subjects.map(subjectCard).join("") + "</div>";
+    if (cats.length) {
+      html += '<section class="section"><div class="section__head"><h2 class="section__title">' + esc(t("sec_categories")) + "</h2></div>" +
+        '<div class="chips">' + cats.map(function (c) {
+          return '<button class="chip" data-act="nav" data-href="#/c/' + encodeURIComponent(c.node.name) + '">' +
+            esc(c.node.name) + '<span class="chip__count">' + c.files.length + "</span></button>";
+        }).join("") + "</div></section>";
+    }
+    return html;
+  }
+
+  function categoryView(key) {
+    var bucket = state.index.categories.get(key) || null;
+    if (!bucket) {
+      return '<div class="empty"><p class="empty__title">' + esc(t("empty_title")) + "</p>" +
+        '<p><a class="btn btn--sm" href="#/browse">' + esc(t("nav_browse")) + "</a></p></div>";
+    }
+    var groups = {};
+    bucket.files.forEach(function (e) {
+      var subject = e.trail[1] ? e.trail[1].name : "";
+      (groups[subject] = groups[subject] || []).push(e);
+    });
+    var html = '<div class="crumbs"><button data-act="nav" data-href="#/browse">' + icon("home") + " " + esc(t("nav_browse")) + "</button>" +
+      '<span class="sep">' + icon("back", "flip") + '</span><span class="current">' + esc(key) + "</span></div>";
+    html += '<div class="folder-head"><span class="folder-head__icon">' + icon("folder") + "</span>" +
+      '<div><h1 class="folder-head__title">' + esc(key) + "</h1><div class=\"folder-head__meta\"><span>" +
+      bucket.files.length + " " + esc(t("folder_files")) + "</span><span>· " + Object.keys(groups).length + " " + esc(t("stat_subjects")) + "</span></div></div></div>";
+    html += toolbar(bucket.files.length);
+    Object.keys(groups).sort().forEach(function (subject) {
+      html += '<section class="section"><div class="section__head"><h3 class="section__title">' + esc(subject) + "</h3></div>" +
+        '<div class="items ' + (state.layout === "grid" ? "items--grid" : "") + '">' +
+        sortEntries(filterEntries(groups[subject])).map(function (e) { return fileRow(e); }).join("") + "</div></section>";
+    });
+    return html;
+  }
+
+  function searchView(q) {
+    var needle = String(q || "").trim().toLowerCase();
+    if (!needle) return '<div class="empty"><p class="empty__title">' + esc(t("search_title")) + "</p></div>";
+    var results = allFilesFlat().filter(function (e) {
+      if (e.node.name.toLowerCase().indexOf(needle) > -1) return true;
+      return e.trail.some(function (n) { return n.name.toLowerCase().indexOf(needle) > -1; });
+    });
+    var html = '<div class="section__head"><h1 class="section__title">' + esc(t("search_title")) + ": " + esc(q) + "</h1>" +
+      '<p class="section__hint">' + results.length + " " + esc(t("search_count")) + "</p></div>";
+    if (!results.length) {
+      return html + '<div class="empty"><p class="empty__title">' + esc(t("empty_title")) + "</p><p>" + esc(t("empty_search")) + "</p></div>";
+    }
+    return html + '<div class="items">' + sortEntries(results).slice(0, 200).map(function (e) {
+      return fileRow(e, { showTrail: true });
+    }).join("") + "</div>";
+  }
+
+  function savedView() {
+    var entries = state.stars.map(function (id) { return state.index.byId.get(id); }).filter(Boolean);
+    var html = '<div class="section__head"><h1 class="section__title">' + esc(t("saved_title")) + "</h1>" +
+      '<p class="section__hint">' + esc(t("saved_hint")) + "</p></div>";
+    if (!entries.length) {
+      return html + '<div class="empty"><p class="empty__title">' + esc(t("empty_saved_title")) + "</p><p>" + esc(t("empty_saved")) + "</p></div>";
+    }
+    return html + '<div class="items ' + (state.layout === "grid" ? "items--grid" : "") + '">' +
+      entries.map(function (e) { return fileRow(e, { showTrail: true }); }).join("") + "</div>";
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();
