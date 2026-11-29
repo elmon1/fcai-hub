@@ -920,7 +920,7 @@
       .replace(/[^a-z0-9\u0600-\u06FF ]+/g, " ");
   }
 
-  var STOP = { "ايه": 1, "هو": 1, "هي": 1, "ازاي": 1, "في": 1, "من": 1, "علي": 1, "على": 1, "ده": 1, "دي": 1, "the": 1, "what": 1, "is": 1, "how": 1, "of": 1, "and": 1, "to": 1, "a": 1, "عن": 1, "لو": 1, "ممكن": 1, "شرح": 0 };
+  var STOP = { "ايه": 1, "ما": 1, "ماذا": 1, "مين": 1, "ليه": 1, "امتى": 1, "فين": 1, "كام": 1, "هو": 1, "هي": 1, "ازاي": 1, "في": 1, "من": 1, "علي": 1, "على": 1, "ده": 1, "دي": 1, "the": 1, "what": 1, "is": 1, "how": 1, "of": 1, "and": 1, "to": 1, "a": 1, "عن": 1, "لو": 1, "ممكن": 1, "شرح": 0 };
 
   function findRelated(question, subjectName) {
     var tokens = normAr(question).split(/\s+/).filter(function (w) { return w.length > 1 && !STOP[w]; });
@@ -933,11 +933,16 @@
          "related" and the suggestions are meaningless. */
       var nameHay = normAr(e.node.name);
       var trailHay = normAr(e.trail.slice(1).map(function (n) { return n.name; }).join(" "));
+      var nameWords = nameHay.split(/\s+/);
+      var trailWords = trailHay.split(/\s+/);
       var nameScore = 0, trailScore = 0;
       tokens.forEach(function (w) {
         var pts = w.length > 3 ? 2 : 1;
-        if (nameHay.indexOf(w) > -1) nameScore += pts;
-        else if (trailHay.indexOf(w) > -1) trailScore += pts;
+        /* Short words match whole words only: "ما" must not match "ماث". */
+        var inName = w.length > 3 ? nameHay.indexOf(w) > -1 : nameWords.indexOf(w) > -1;
+        var inTrail = w.length > 3 ? trailHay.indexOf(w) > -1 : trailWords.indexOf(w) > -1;
+        if (inName) nameScore += pts;
+        else if (inTrail) trailScore += pts;
       });
       if (nameScore > 0) scored.push({ e: e, s: nameScore * 2 + trailScore });
     });
