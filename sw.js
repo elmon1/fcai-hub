@@ -4,7 +4,7 @@
    Library API: never cached here (the app keeps its own 10-minute copy).
    ========================================================================== */
 
-var VERSION = "fcaihub-v4";
+var VERSION = "fcaihub-v5";
 var SHELL = [
   "./",
   "./index.html",
@@ -15,6 +15,8 @@ var SHELL = [
   "./js/gpa.js",
   "./js/gpa-view.js",
   "./js/app.js",
+  "./js/explain.js",
+  "./data/explain.js",
   "./manifest.json",
   "./data/library.json",
   "./icons/icon.svg",
