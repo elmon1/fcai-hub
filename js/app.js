@@ -419,7 +419,16 @@
     location.hash = hash;
   }
 
+  function syncNav() {
+    var n = route().name;
+    var map = { home: "#/", gpa: "#/gpa", ask: "#/ask", explain: "#/explain", saved: "#/saved", folder: "#/browse", category: "#/browse", browse: "#/browse" };
+    var target = map[n] || "";
+    var btns = document.querySelectorAll(".navbtn");
+    for (var i = 0; i < btns.length; i++) btns[i].classList.toggle("is-active", btns[i].getAttribute("data-href") === target);
+  }
+
   window.addEventListener("hashchange", function () {
+    syncNav();
     renderMain();
     var input = document.getElementById("q");
     var r = route();

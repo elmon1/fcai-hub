@@ -1,7 +1,7 @@
 /* FCAI Hub — About / settings page */
 (function () {
   "use strict";
-  var VERSION = "11";
+  var VERSION = "12";
   function ar() { return (document.documentElement.lang || "ar") === "ar"; }
   function L(a, e) { return ar() ? a : e; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
