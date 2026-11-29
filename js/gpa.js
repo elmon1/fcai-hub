@@ -5,7 +5,7 @@
 window.GPA = (function () {
   "use strict";
 
-  var KEY = "fcaihub:gpa:v1";
+  var KEY = "fcaihub:gpa:v2";
 
   function grades() {
     return (window.APP_CONFIG.GRADES || []).slice();

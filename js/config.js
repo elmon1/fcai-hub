@@ -6,7 +6,7 @@
 window.APP_CONFIG = {
   /* 1) Paste the Apps Script Web App URL here after deploying Code.gs.
         It looks like: https://script.google.com/macros/s/AKfy.../exec
-        Leave it empty ("") to run on the bundled demo data.            */
+        Leave it empty ("") to use the bundled snapshot in data/library.json.            */
   API_URL: "",
 
   /* 2) Your Drive library root folder id (the part after /folders/ in the URL). */
@@ -16,8 +16,8 @@ window.APP_CONFIG = {
         API again. The "Sync now" button always forces a fresh copy.      */
   CACHE_TTL_MINUTES: 10,
 
-  /* 4) Where the offline demo copy lives (used only when API_URL is empty). */
-  DEMO_URL: "demo/tree.json",
+  /* 4) Bundled snapshot of the library (used only when API_URL is empty). */
+  DEMO_URL: "data/library.json",
 
   /* 5) Identity shown in the header and home hero. */
   STUDENT: {
@@ -57,21 +57,25 @@ window.APP_CONFIG = {
     { key: "F",  points: 0.0,  ar: "F — راسب",         en: "F — Fail" }
   ],
 
-  /* 9) Subjects pre-loaded in the GPA calculator.
-        The credit hours are placeholders — set them to the real numbers from
-        your faculty's credit-hour sheet (لائحة الكلية).                    */
+  /* 9) Subjects shown on the site (in this order) and their credit hours.
+        Only these folders from the Drive root are displayed. Total: 18 hours. */
   SUBJECTS: [
-    { ar: "ماث 1",                        en: "Math 1",                       credits: 3 },
-    { ar: "ماث زيرو",                     en: "Math 0",                       credits: 3 },
-    { ar: "فيزياء 1",                     en: "Physics 1",                    credits: 3 },
-    { ar: "إلكترونيات",                   en: "Electronics",                  credits: 3 },
-    { ar: "أساسيات تكنولوجيا المعلومات",  en: "IT Fundamentals",              credits: 3 },
-    { ar: "لغة إنجليزية 1",               en: "English 1",                    credits: 2 },
-    { ar: "الرسم باليد",                  en: "Hand Drawing",                 credits: 1 },
-    { ar: "التفكير العلمي",               en: "Scientific Thinking",          credits: 2 },
-    { ar: "قضايا مجتمعية",                en: "Societal Issues",              credits: 2 },
-    { ar: "ثقافة إسلامية وعامة",          en: "Islamic & General Culture",    credits: 2 },
-    { ar: "سلوكيات الهيئات",              en: "Organizational Behavior",      credits: 2 },
-    { ar: "التواصل الشخصي",               en: "Personal Communication",       credits: 2 }
-  ]
+    { id: "1oSKUVZhqU6_BU-EzRUvB55MQQN2c5xVX", ar: "ماث 1",                        en: "Math 1",                    credits: 3 },
+    { id: "1ykeP52ZKYhF7wgx1eUjxJKbI-JL684XP", ar: "فيزياء 1",                     en: "Physics 1",                 credits: 3 },
+    { id: "104Zz35VCtfEcquQk0LiHQbIIiNoMhUkI", ar: "إلكترونيات",                   en: "Electronics",               credits: 3 },
+    { id: "14LAVMy7WDDCdhun8EHibPWvV5lC_nMUz", ar: "أساسيات تكنولوجيا المعلومات",  en: "IT Fundamentals",           credits: 3 },
+    { id: "1nNMCtGoLMrd2AIE-UdiRmRr5CfWyR9Gx", ar: "التواصل الشخصي",               en: "Personal Communication",    credits: 2 },
+    { id: "1XS4wT7uH1kIQtpgPZXUbV-JmDdDWQwYv", ar: "لغة إنجليزية 1",               en: "English 1",                 credits: 2 },
+    { id: "1ePddvP17buJgmlbYw-cMOlouOq0VD2kQ", ar: "التفكير العلمي",               en: "Scientific Thinking",       credits: 1 },
+    { id: "14EciXta82trD6CgXCPez-2_0Zr4Ld_ek", ar: "ثقافة إسلامية وعامة",          en: "Islamic & General Culture", credits: 1 }
+  ],
+
+  /* Category folders shown as filter chips on the home page. */
+  CATEGORIES: ["شرح ومحاضرات", "ملخصات وشيتات", "بنوك وأسئلة", "ميدات سنين سابقة", "فاينلات سنين سابقة", "كتاب الجامعة"],
+
+  /* 10) WhatsApp support button. Number in international format, digits only. */
+  SUPPORT: {
+    whatsapp: "201021844185",
+    display: "01021844185"
+  }
 };

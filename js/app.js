@@ -20,7 +20,8 @@
     theme: "system",
     layout: "grid",
     tree: null,
-    sheet: { announcements: [], examScope: [] },
+    sheet: { announcements: [] },
+    generated: "",
     index: null,
     source: "",
     updated: 0,
@@ -60,6 +61,7 @@
     trash: '<path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13"/>',
     cloud: '<path d="M7 18h10a4 4 0 0 0 .4-8 6 6 0 0 0-11.5 1.6A3.5 3.5 0 0 0 7 18Z"/>',
     wifi_off: '<path d="M2 2l20 20"/><path d="M8.5 15.5a5 5 0 0 1 7 0"/><path d="M5 12a10 10 0 0 1 3-2.1"/><path d="M19 12a10 10 0 0 0-8-2.9"/><path d="M12 19h.01"/>',
+    chat: '<path d="M20 11.5a8 8 0 0 1-11.7 7.1L4 20l1.4-4.1A8 8 0 1 1 20 11.5Z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1.2-1.4-1.9-1-.9.6a3.6 3.6 0 0 1-1.6-1.6l.6-.9-1-1.9Z"/>',
     spark: '<path d="M12 3v4M12 17v4M4.5 12h4M15.5 12h4M6.3 6.3l2.8 2.8M14.9 14.9l2.8 2.8M17.7 6.3l-2.8 2.8M9.1 14.9l-2.8 2.8"/>'
   };
 
@@ -187,7 +189,7 @@
       } else {
         files.push({ node: node, trail: trail });
         var cat = trail[2];
-        if (cat) {
+        if (cat && (!CFG.CATEGORIES || CFG.CATEGORIES.indexOf(cat.name) > -1)) {
           if (!categories.has(cat.name)) categories.set(cat.name, { node: cat, files: [], subjects: {} });
           var bucket = categories.get(cat.name);
           bucket.files.push({ node: node, trail: trail });
@@ -345,7 +347,11 @@
               icon(item.ic) + "<span>" + esc(t(item.key)) + "</span></button>";
           }).join("") +
         "</div></nav>" +
+        (supportUrl() ? '<a class="support" href="' + esc(supportUrl()) + '" target="_blank" rel="noopener" aria-label="' + esc(t("support")) + '">' +
+          icon("chat") + "<span>" + esc(t("support")) + "</span></a>" : "") +
         '<footer class="footer"><span>' + esc(t("footer_note")) + "</span>" +
+          (supportUrl() ? '<a class="footer__link" href="' + esc(supportUrl()) + '" target="_blank" rel="noopener">' + esc(t("support_hint")) +
+            ' <bdi dir="ltr">' + esc((CFG.SUPPORT || {}).display || "") + "</bdi></a>" : "") +
           "<span>" + esc(t("footer_sync")) + ": " + esc(state.updated ? relTime(state.updated) : "—") + "</span></footer>" +
       "</div>";
 
@@ -406,7 +412,7 @@
     try {
       state.lang = localStorage.getItem(LS.lang) || CFG.DEFAULT_LANG || "ar";
       state.theme = localStorage.getItem(LS.theme) || CFG.DEFAULT_THEME || "system";
-      state.layout = localStorage.getItem(LS.layout) || "grid";
+      state.layout = localStorage.getItem(LS.layout) || (window.innerWidth < 760 ? "list" : "grid");
     } catch (err) {}
     state.stars = readJSON(LS.stars, []);
     state.recent = readJSON(LS.recent, []);
@@ -440,15 +446,49 @@
   }
 
   function onData(res) {
-    state.tree = res.tree;
-    state.sheet = res.sheet || { announcements: [], examScope: [] };
+    state.tree = limitSubjects(res.tree);
+    state.generated = res.generated || "";
+    state.sheet = res.sheet || { announcements: [] };
     state.source = res.source;
     state.updated = res.updated;
     state.loading = false;
     state.error = res.stale ? (res.error || "stale") : null;
-    state.index = buildIndex(res.tree);
+    state.index = buildIndex(state.tree);
     renderShell();
     renderMain();
+  }
+
+  function subjectConf(id) {
+    var list = CFG.SUBJECTS || [];
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+
+  function limitSubjects(root) {
+    var list = (CFG.SUBJECTS || []).filter(function (s) { return s.id; });
+    if (!list.length) return root;
+    var kids = root.children || [];
+    var picked = [];
+    list.forEach(function (conf) {
+      for (var i = 0; i < kids.length; i++) if (kids[i].id === conf.id) { picked.push(kids[i]); break; }
+    });
+    return { id: root.id, name: root.name, type: root.type, updated: root.updated, children: picked };
+  }
+
+  function totalHours() {
+    return (CFG.SUBJECTS || []).reduce(function (sum, s) { return sum + (Number(s.credits) || 0); }, 0);
+  }
+
+  function hoursLabel(n) {
+    if (state.lang === "ar") return n === 1 ? "ساعة" : n === 2 ? "ساعتين" : n + " ساعات";
+    return n + " " + (n === 1 ? "hr" : "hrs");
+  }
+
+  function supportUrl() {
+    var sp = CFG.SUPPORT || {};
+    if (!sp.whatsapp) return "";
+    var msg = state.lang === "ar" ? "مرحبًا، محتاج مساعدة في موقع FCAI Hub" : "Hi, I need help with FCAI Hub";
+    return "https://wa.me/" + sp.whatsapp + "?text=" + encodeURIComponent(msg);
   }
 
   function onError(err) {
@@ -577,8 +617,8 @@
 
   function banners() {
     var out = "";
-    if (state.source === "demo") {
-      out += '<div class="banner banner--info">' + icon("info") + "<span>" + esc(t("banner_demo")) + "</span></div>";
+    if (state.source === "snapshot" && state.generated) {
+      out += '<div class="banner banner--info">' + icon("info") + "<span>" + esc(t("banner_snapshot")) + " " + esc(fmtDate(state.generated)) + "</span></div>";
     }
     if (state.offline) {
       out += '<div class="banner">' + icon("wifi_off") + "<span>" + esc(t("banner_offline")) + "</span></div>";
@@ -613,7 +653,7 @@
       '<div class="stats">' +
         stat(idx.subjects.length, t("stat_subjects")) +
         stat(idx.totalFiles, t("stat_files")) +
-        stat(idx.totalFolders, t("stat_folders")) +
+        stat(totalHours(), t("stat_hours")) +
         stat(fmtSize(idx.totalSize), t("stat_size")) +
       "</div>" +
     "</section>";
@@ -642,19 +682,6 @@
     html += '<section class="section"><div class="section__head"><h2 class="section__title">' +
       esc(t("sec_subjects")) + "</h2><p class=\"section__hint\">" + idx.subjects.length + " " + esc(t("stat_subjects")) +
       "</p></div><div class=\"grid\">" + idx.subjects.map(subjectCard).join("") + "</div></section>";
-
-    var scope = (state.sheet.examScope || []);
-    if (scope.length) {
-      html += '<section class="section"><div class="section__head"><h2 class="section__title">' +
-        esc(t("sec_scope")) + "</h2></div><div class=\"panel\">" +
-        scope.map(function (row) {
-          return '<div style="padding:10px 0;border-bottom:1px solid var(--stroke)">' +
-            '<div style="font-weight:700;font-size:.88rem">' + esc(row.subject) + "</div>" +
-            '<div style="color:var(--muted);font-size:.82rem">' + esc(row.scope) + "</div>" +
-            (row.notes ? '<div style="color:var(--muted);font-size:.76rem;margin-top:2px">' + esc(row.notes) + "</div>" : "") +
-            "</div>";
-        }).join("") + "</div></section>";
-    }
 
     var recents = state.recent.map(function (r) { return idx.byId.get(r.id); }).filter(Boolean);
     if (recents.length) {
@@ -686,9 +713,12 @@
   function subjectCard(node) {
     var count = state.index.counts.get(node.id) || 0;
     var cats = (node.children || []).filter(function (c) { return c.type === "folder"; }).slice(0, 3);
+    var conf = subjectConf(node.id);
+    var shown = conf ? (state.lang === "ar" ? conf.ar : conf.en) : node.name;
     return '<button class="subject" data-act="nav" data-href="#/f/' + esc(node.id) + '">' +
-      '<span class="subject__top"><span class="subject__icon">' + icon("folder") + "</span></span>" +
-      '<span class="subject__name">' + esc(node.name) + "</span>" +
+      '<span class="subject__top"><span class="subject__icon">' + icon("folder") + "</span>" +
+        (conf ? '<span class="subject__hours">' + esc(hoursLabel(conf.credits)) + "</span>" : "") + "</span>" +
+      '<span class="subject__name">' + esc(shown) + "</span>" +
       '<span class="subject__meta"><span>' + count + " " + esc(t("folder_files")) + "</span>" +
         ((node.children || []).length ? "<span>· " + (node.children || []).length + " " + esc(t("folder_folders")) + "</span>" : "") +
       "</span>" +

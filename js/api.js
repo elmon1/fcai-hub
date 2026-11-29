@@ -1,14 +1,14 @@
 /* ==========================================================================
    FCAI Hub — data layer
    Talks to the Apps Script API, keeps a 10-minute copy in localStorage,
-   and falls back to the bundled demo data when no API_URL is configured.
+   and uses the bundled library snapshot when no API_URL is configured.
    ========================================================================== */
 
 window.API = (function () {
   "use strict";
 
   var CFG = window.APP_CONFIG;
-  var CACHE_KEY = "fcaihub:cache:v1";
+  var CACHE_KEY = "fcaihub:cache:v2";
   var memory = null;
 
   /* ------------------------------------------------------------ cache --- */
@@ -146,7 +146,7 @@ window.API = (function () {
   }
 
   function normalizeSheet(raw) {
-    if (!raw) return { announcements: [], examScope: [] };
+    if (!raw) return { announcements: [] };
     return {
       announcements: (raw.announcements || []).map(function (a) {
         return {
@@ -158,14 +158,6 @@ window.API = (function () {
           pinned: String(a.pinned || "").toLowerCase() === "true" || a.pinned === true,
           link: a.link || ""
         };
-      }),
-      examScope: (raw.examScope || raw.exam_scope || []).map(function (r) {
-        return {
-          subject: String(r.subject || ""),
-          scope: String(r.scope || ""),
-          notes: String(r.notes || ""),
-          updated: r.updated || ""
-        };
       })
     };
   }
@@ -173,11 +165,12 @@ window.API = (function () {
   /* ------------------------------------------------------------ load ---- */
 
   function loadDemo() {
-    return fetchJson(CFG.DEMO_URL || "demo/tree.json", 12000).then(function (data) {
+    return fetchJson(CFG.DEMO_URL || "data/library.json", 12000).then(function (data) {
       return {
         tree: normalizeTree(data.tree || data),
         sheet: normalizeSheet(data.sheet),
-        source: "demo",
+        source: "snapshot",
+        generated: data.generated || "",
         updated: Date.now()
       };
     });
@@ -185,31 +178,23 @@ window.API = (function () {
 
   /**
    * load({ force }) -> Promise<{tree, sheet, source, updated, stale?, error?}>
-   * source: "cache" (fresh copy), "api" (just fetched), "demo".
+   * source: "cache" (fresh copy), "api" (just fetched), "snapshot".
    */
   function load(options) {
     var force = !!(options && options.force);
     var cached = readCache();
 
+    if (!CFG.API_URL) {
+      /* No API yet: the bundled snapshot is a static file, always read it. */
+      return loadDemo();
+    }
+
     if (!force && isFresh(cached)) {
       return Promise.resolve({
         tree: cached.tree,
-        sheet: cached.sheet || { announcements: [], examScope: [] },
+        sheet: cached.sheet || { announcements: [] },
         source: "cache",
         updated: cached.t
-      });
-    }
-
-    if (!CFG.API_URL) {
-      if (cached && !force) {
-        return Promise.resolve({
-          tree: cached.tree, sheet: cached.sheet || { announcements: [], examScope: [] },
-          source: "cache", updated: cached.t
-        });
-      }
-      return loadDemo().then(function (res) {
-        writeCache(res.tree, res.sheet);
-        return res;
       });
     }
 
@@ -224,14 +209,14 @@ window.API = (function () {
         if (cached) {
           return {
             tree: cached.tree,
-            sheet: cached.sheet || { announcements: [], examScope: [] },
+            sheet: cached.sheet || { announcements: [] },
             source: "cache",
             updated: cached.t,
             stale: true,
             error: String(err && err.message ? err.message : err)
           };
         }
-        throw err;
+        return loadDemo();
       });
   }
 
