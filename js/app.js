@@ -960,7 +960,9 @@
     });
     out = out
       .replace(/`([^`\n]+)`/g, '<code dir="ltr">$1</code>')
-      .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+      .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/^#{1,6}[ \t]+(.+)$/gm, '<strong class="msg__h">$1</strong>')
+      .replace(/^[ \t]*---+[ \t]*$/gm, "<hr>");
     out = out.replace(/((?:^[ \t]*[-*] .+(?:\n|$))+)/gm, function (m) {
       var items = m.replace(/^[ \t]*[-*] (.+)$/gm, "<li>$1</li>").replace(/\n/g, "");
       return "<ul>" + items + "</ul>";

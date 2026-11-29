@@ -1193,3 +1193,7 @@ body { overscroll-behavior-y: none; }
 /* Explain page wrapper and PWA install/update button. */
 .explain { display: block; }
 .pwa-go { white-space: nowrap; }
+
+/* Assistant chat: headings and separators inside answers. */
+.msg__h { display: block; margin: 10px 0 4px; font-size: 1.05em; }
+.msg__bubble hr { margin: 10px 0; border: 0; border-top: 1px solid var(--stroke); }
