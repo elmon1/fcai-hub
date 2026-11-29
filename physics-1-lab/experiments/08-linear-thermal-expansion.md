@@ -62,5 +62,4 @@
 
 ## جرّبها أونلاين
 
-PhET — States of Matter: Basics (سخّن وشوف الجزيئات بتتباعد):
-https://phet.colorado.edu/en/simulation/states-of-matter-basics
+PhET — [States of Matter: Basics](https://phet.colorado.edu/en/simulation/states-of-matter-basics) (سخّن وشوف الجزيئات بتتباعد)

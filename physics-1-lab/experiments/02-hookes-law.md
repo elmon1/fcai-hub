@@ -56,4 +56,4 @@ k = slope    (N/m)
 
 ## جرّبها أونلاين
 
-PhET — Masses and Springs: https://phet.colorado.edu/en/simulation/masses-and-springs
+PhET — [Masses and Springs](https://phet.colorado.edu/en/simulation/masses-and-springs)

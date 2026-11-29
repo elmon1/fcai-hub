@@ -70,5 +70,4 @@ g = slope / 2
 
 ## جرّبها أونلاين
 
-PhET — Forces and Motion: Basics (شاشة Motion):
-https://phet.colorado.edu/en/simulation/forces-and-motion-basics
+PhET — [Forces and Motion: Basics](https://phet.colorado.edu/en/simulation/forces-and-motion-basics) (شاشة Motion)

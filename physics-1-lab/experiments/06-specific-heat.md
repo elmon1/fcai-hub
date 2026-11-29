@@ -59,5 +59,4 @@ cm = (mw·cw + mc·cc)·(Tf − Tc) / [ mm·(Tm − Tf) ]   (cal/g·°C)
 
 ## جرّبها أونلاين
 
-PhET — Energy Forms and Changes:
-https://phet.colorado.edu/en/simulation/energy-forms-and-changes
+PhET — [Energy Forms and Changes](https://phet.colorado.edu/en/simulation/energy-forms-and-changes)

@@ -64,4 +64,4 @@ Error % = | القيمة القياسية − القيمة العملية | / ا
 
 ## جرّبها أونلاين
 
-PhET — Pendulum Lab: https://phet.colorado.edu/en/simulation/pendulum-lab
+PhET — [Pendulum Lab](https://phet.colorado.edu/en/simulation/pendulum-lab)

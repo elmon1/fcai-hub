@@ -72,5 +72,4 @@ M = m / n = ρ·V / n
 
 ## جرّبها أونلاين
 
-PhET — Gas Properties (ثبّت الحرارة وغيّر الحجم):
-https://phet.colorado.edu/en/simulation/gas-properties
+PhET — [Gas Properties](https://phet.colorado.edu/en/simulation/gas-properties) (ثبّت الحرارة وغيّر الحجم)

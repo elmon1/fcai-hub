@@ -62,7 +62,6 @@ v₀ = (2/9) · g(ρ − σ) · r² / η
 
 ## جرّبها أونلاين
 
-- Amrita OLabs — Viscosity of Liquids (نفس خطوات المعمل):
-  http://amrita.olabs.edu.in/?sub=1&brch=5&sim=225&cnt=4
-- بديل: https://mechsimulator.com/tools/viscosity-experiment/
-- بديل: https://simulic.com/en/physics/falling-ball-viscometer-stokes-law-and-terminal-velocity-SfvFJgLOAXQy/
+- [Amrita OLabs — Viscosity of Liquids](http://amrita.olabs.edu.in/?sub=1&brch=5&sim=225&cnt=4) (نفس خطوات المعمل)
+- بديل: [Falling-ball viscometer](https://mechsimulator.com/tools/viscosity-experiment/)
+- بديل: [Simulic — Falling-ball viscometer](https://simulic.com/en/physics/falling-ball-viscometer-stokes-law-and-terminal-velocity-SfvFJgLOAXQy/)

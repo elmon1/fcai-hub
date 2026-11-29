@@ -62,5 +62,4 @@ Lf = [ mw·cw·(Ti − Tf) + mc·Cc·(Ti − Tf) − mice·cw·(Tf − Tice) ] /
 
 ## جرّبها أونلاين
 
-PhET — Energy Forms and Changes:
-https://phet.colorado.edu/en/simulation/energy-forms-and-changes
+PhET — [Energy Forms and Changes](https://phet.colorado.edu/en/simulation/energy-forms-and-changes)

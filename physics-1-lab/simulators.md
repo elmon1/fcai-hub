@@ -12,21 +12,21 @@
 
 | التجربة | المحاكاة | اللينك | ازاي تستخدمها |
 |---------|----------|--------|---------------|
-| 1. البندول البسيط | **PhET — Pendulum Lab** | https://phet.colorado.edu/en/simulation/pendulum-lab | غيّر طول الخيط `L`، وقيس زمن 10 ذبذبات بالستوب ووتش اللي جوه المحاكاة، وارسم `L` ضد `T²` |
-| 2. قانون هوك | **PhET — Masses and Springs** | https://phet.colorado.edu/en/simulation/masses-and-springs | علّق كتل مختلفة (50g, 100g, 250g)، وقيس الاستطالة بالمسطرة، وارسم `mg` ضد `Δx` |
-| 3. اللزوجة (ستوكس) | **Amrita OLabs — Viscosity of Liquids** | http://amrita.olabs.edu.in/?sub=1&brch=5&sim=225&cnt=4 | اختار السائل (جليسرين)، غيّر قطر الكرة، ووقّت سقوطها بين نقطتين — نفس خطوات المعمل بالظبط |
-| 3. اللزوجة (بديل) | **Falling-ball viscometer** | https://mechsimulator.com/tools/viscosity-experiment/ | كرة بتقع في أنبوبة، ستوب ووتش أوتوماتيك، وبيحسب `η` من قانون ستوكس |
-| 3. اللزوجة (بديل 2) | **Simulic — Falling-ball viscometer** | https://simulic.com/en/physics/falling-ball-viscometer-stokes-law-and-terminal-velocity-SfvFJgLOAXQy/ | جرّب كذا سائل ودرجة حرارة، وارسم `v` ضد `r²` |
-| 4. المسار الهوائي | **PhET — Forces and Motion: Basics** | https://phet.colorado.edu/en/simulation/forces-and-motion-basics | شاشة Motion: زود القوة وشوف العجلة — نفس فكرة الجسم على مستوى مائل من غير احتكاك |
+| 1. البندول البسيط | **PhET — Pendulum Lab** | [افتح المحاكاة](https://phet.colorado.edu/en/simulation/pendulum-lab) | غيّر طول الخيط `L`، وقيس زمن 10 ذبذبات بالستوب ووتش اللي جوه المحاكاة، وارسم `L` ضد `T²` |
+| 2. قانون هوك | **PhET — Masses and Springs** | [افتح المحاكاة](https://phet.colorado.edu/en/simulation/masses-and-springs) | علّق كتل مختلفة (50g, 100g, 250g)، وقيس الاستطالة بالمسطرة، وارسم `mg` ضد `Δx` |
+| 3. اللزوجة (ستوكس) | **Amrita OLabs — Viscosity of Liquids** | [افتح المحاكاة](http://amrita.olabs.edu.in/?sub=1&brch=5&sim=225&cnt=4) | اختار السائل (جليسرين)، غيّر قطر الكرة، ووقّت سقوطها بين نقطتين — نفس خطوات المعمل بالظبط |
+| 3. اللزوجة (بديل) | **Falling-ball viscometer** | [افتح المحاكاة](https://mechsimulator.com/tools/viscosity-experiment/) | كرة بتقع في أنبوبة، ستوب ووتش أوتوماتيك، وبيحسب `η` من قانون ستوكس |
+| 3. اللزوجة (بديل 2) | **Simulic — Falling-ball viscometer** | [افتح المحاكاة](https://simulic.com/en/physics/falling-ball-viscometer-stokes-law-and-terminal-velocity-SfvFJgLOAXQy/) | جرّب كذا سائل ودرجة حرارة، وارسم `v` ضد `r²` |
+| 4. المسار الهوائي | **PhET — Forces and Motion: Basics** | [افتح المحاكاة](https://phet.colorado.edu/en/simulation/forces-and-motion-basics) | شاشة Motion: زود القوة وشوف العجلة — نفس فكرة الجسم على مستوى مائل من غير احتكاك |
 
 ## 🔥 الحرارة
 
 | التجربة | المحاكاة | اللينك | ازاي تستخدمها |
 |---------|----------|--------|---------------|
-| 5. المكافئ الميكانيكي للحرارة | **PhET — Energy Forms and Changes** | https://phet.colorado.edu/en/simulation/energy-forms-and-changes | شوف الطاقة وهي بتتحول من ميكانيكية/كهربية لحرارية، وتابع درجة حرارة الميه وهي بتزيد |
-| 6. الحرارة النوعية | **PhET — Energy Forms and Changes** | https://phet.colorado.edu/en/simulation/energy-forms-and-changes | حط أجسام سخنة في ميه باردة وشوف درجة حرارة الاتزان — نفس فكرة المسعر وطريقة الخلط |
-| 7. قانون بويل | **PhET — Gas Properties** | https://phet.colorado.edu/en/simulation/gas-properties | ثبّت درجة الحرارة، وغيّر الحجم بالمكبس، وسجّل الضغط — وارسم `P` ضد `1/V` |
-| 8. التمدد الطولي | **PhET — States of Matter: Basics** | https://phet.colorado.edu/en/simulation/states-of-matter-basics | سخّن المادة وشوف الجزيئات وهي بتتباعد — دي الصورة المجهرية للتمدد اللي بتقيسه بالـ dial gauge |
+| 5. المكافئ الميكانيكي للحرارة | **PhET — Energy Forms and Changes** | [افتح المحاكاة](https://phet.colorado.edu/en/simulation/energy-forms-and-changes) | شوف الطاقة وهي بتتحول من ميكانيكية/كهربية لحرارية، وتابع درجة حرارة الميه وهي بتزيد |
+| 6. الحرارة النوعية | **PhET — Energy Forms and Changes** | [افتح المحاكاة](https://phet.colorado.edu/en/simulation/energy-forms-and-changes) | حط أجسام سخنة في ميه باردة وشوف درجة حرارة الاتزان — نفس فكرة المسعر وطريقة الخلط |
+| 7. قانون بويل | **PhET — Gas Properties** | [افتح المحاكاة](https://phet.colorado.edu/en/simulation/gas-properties) | ثبّت درجة الحرارة، وغيّر الحجم بالمكبس، وسجّل الضغط — وارسم `P` ضد `1/V` |
+| 8. التمدد الطولي | **PhET — States of Matter: Basics** | [افتح المحاكاة](https://phet.colorado.edu/en/simulation/states-of-matter-basics) | سخّن المادة وشوف الجزيئات وهي بتتباعد — دي الصورة المجهرية للتمدد اللي بتقيسه بالـ dial gauge |
 
 ## 📌 ملاحظات
 
