@@ -1070,7 +1070,7 @@ button, a, .item, .subject, .chip { transition: transform 0.18s var(--ease), box
   border: 2px solid var(--surface-solid); box-sizing: content-box;
 }
 .bell__badge[hidden] { display: none; }
-.bottomnav__inner { grid-template-columns: repeat(5, 1fr); }
+.bottomnav__inner { grid-template-columns: repeat(6, 1fr); }
 .input {
   font: inherit; color: var(--text); background: var(--surface-2); border: 1px solid var(--stroke-strong);
   border-radius: 10px; padding: 10px 12px; min-width: 0; width: 100%;
@@ -1125,3 +1125,25 @@ button, a, .item, .subject, .chip { transition: transform 0.18s var(--ease), box
   .bottomnav__inner { gap: 0; }
   .navbtn { font-size: 0.68rem; padding: 6px 2px; }
 }
+
+/* ---- Explanation section ---- */
+.explain__title { display: flex; align-items: center; gap: 10px; font-size: 1.5rem; margin: 6px 0 6px; }
+.explain__title svg { width: 1.3em; height: 1.3em; color: var(--accent); }
+.explain__lead { color: var(--muted); margin: 0 0 18px; line-height: 1.7; }
+a.subject { text-decoration: none; color: inherit; display: flex; flex-direction: column; }
+.chap { background: var(--surface); border: 1px solid var(--stroke); border-radius: 14px; margin: 0 0 12px; overflow: hidden; }
+.chap > summary { cursor: pointer; padding: 14px 16px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 10px; list-style: none; }
+.chap > summary::-webkit-details-marker { display: none; }
+.chap__n { font-weight: 500; font-size: 0.78rem; color: var(--muted); }
+.part { padding: 4px 16px 14px; border-top: 1px solid var(--stroke); }
+.part__t { font-size: 0.95rem; margin: 12px 0 8px; color: var(--accent); }
+.vid { display: flex; gap: 12px; align-items: center; padding: 10px 12px; margin: 6px 0; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--stroke); text-decoration: none; color: inherit; }
+.vid:hover { border-color: var(--accent); }
+.vid__play { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #04121a; }
+.vid__play svg { width: 16px; height: 16px; }
+.vid__body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vid__t { font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
+.vid__m { font-size: 0.78rem; color: var(--muted); }
+.vid--search .vid__play { background: var(--surface-solid); color: var(--muted); border: 1px solid var(--stroke); }
+.crumbs a { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); text-decoration: none; }
+.crumbs svg, .explain__title svg { width: 1.1em; height: 1.1em; }
