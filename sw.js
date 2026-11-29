@@ -4,7 +4,7 @@
    Library API: never cached here (the app keeps its own 10-minute copy).
    ========================================================================== */
 
-var VERSION = "fcaihub-v3";
+var VERSION = "fcaihub-v4";
 var SHELL = [
   "./",
   "./index.html",

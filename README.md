@@ -51,7 +51,7 @@ Number is in `SUPPORT` in `js/config.js` (WhatsApp, international format).
 - With AI enabled: questions go to the Apps Script API (`action=ask`), which calls Gemini. The key never sits in the site code.
 
 To enable it:
-1. Deploy `google-apps-script/Code.gs` as a web app (Execute as: me, Access: anyone) and put the `/exec` URL in `js/config.js` as `API_URL`.
+1. (Done for the live site) Deploy `google-apps-script/Code.gs` as a web app (Execute as: me, Access: anyone) and put the `/exec` URL in `js/config.js` as `API_URL`.
 2. Get a free key at https://aistudio.google.com and add it in Apps Script, Project Settings, Script properties, as `GEMINI_API_KEY`.
 3. Optional properties: `GEMINI_MODEL` (default `gemini-3.6-flash`), `ASK_DAILY_LIMIT` (default 150 questions per day).
 4. Redeploy a new version.
