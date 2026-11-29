@@ -73,7 +73,7 @@ window.API = (function () {
           } catch (err) {
             throw new Error("Response was not JSON");
           }
-          if (data && data.ok === false) throw new Error(data.error || "API error");
+          if (data && data.ok === false) { var apiErr = new Error(data.error || "API error"); apiErr.api = true; throw apiErr; }
           resolve(data);
         })
         .catch(function (err) {
@@ -114,6 +114,17 @@ window.API = (function () {
     return fetchJson(url, 25000).catch(function (err) {
       if (err && /timeout/.test(err.message)) throw err;
       return jsonp(url, 25000);
+    });
+  }
+
+  /* Study assistant: one question to Code.gs (action=ask). Never retried
+     after the API answered (each call counts against the daily AI limit). */
+  function ask(question, subject) {
+    if (!CFG.API_URL) return Promise.reject(Object.assign(new Error("ai_disabled"), { api: true }));
+    var url = withParams(CFG.API_URL, { action: "ask", q: question, subject: subject || "" });
+    return fetchJson(url, 45000).catch(function (err) {
+      if (err && (err.api || /timeout/.test(err.message))) throw err;
+      return jsonp(url, 45000);
     });
   }
 
@@ -227,6 +238,7 @@ window.API = (function () {
 
   return {
     load: load,
+    ask: ask,
     clearCache: clearCache,
     normalizeTree: normalizeTree,
     isConfigured: function () { return !!CFG.API_URL; }

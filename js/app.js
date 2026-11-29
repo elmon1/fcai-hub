@@ -12,7 +12,12 @@
     lang: "fcaihub:lang",
     layout: "fcaihub:layout",
     stars: "fcaihub:stars",
-    recent: "fcaihub:recent"
+    recent: "fcaihub:recent",
+    seen: "fcaihub:seen:v1",
+    annSeen: "fcaihub:annseen:v1",
+    reminders: "fcaihub:reminders:v1",
+    notifSig: "fcaihub:notifsig:v1",
+    chat: "fcaihub:chat:v1"
   };
 
   var state = {
@@ -31,7 +36,9 @@
     sort: "name",
     filter: "all",
     stars: [],
-    recent: []
+    recent: [],
+    newFiles: [], newAnn: [], reminders: [], dueReminders: [],
+    chat: [], asking: false, askSubject: ""
   };
 
   /* ------------------------------------------------------------- icons --- */
@@ -62,6 +69,9 @@
     cloud: '<path d="M7 18h10a4 4 0 0 0 .4-8 6 6 0 0 0-11.5 1.6A3.5 3.5 0 0 0 7 18Z"/>',
     wifi_off: '<path d="M2 2l20 20"/><path d="M8.5 15.5a5 5 0 0 1 7 0"/><path d="M5 12a10 10 0 0 1 3-2.1"/><path d="M19 12a10 10 0 0 0-8-2.9"/><path d="M12 19h.01"/>',
     chat: '<path d="M20 11.5a8 8 0 0 1-11.7 7.1L4 20l1.4-4.1A8 8 0 1 1 20 11.5Z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1.2-1.4-1.9-1-.9.6a3.6 3.6 0 0 1-1.6-1.6l.6-.9-1-1.9Z"/>',
+    bell: '<path d="M6 9a6 6 0 1 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9Z"/><path d="M10 19a2 2 0 0 0 4 0"/>',
+    bot: '<rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9.5 16.2h5"/>',
+    send: '<path d="M21 3 10 14"/><path d="M21 3l-7 18-4-7-7-4Z"/>',
     spark: '<path d="M12 3v4M12 17v4M4.5 12h4M15.5 12h4M6.3 6.3l2.8 2.8M14.9 14.9l2.8 2.8M17.7 6.3l-2.8 2.8M9.1 14.9l-2.8 2.8"/>'
   };
 
@@ -311,6 +321,7 @@
     var navItems = [
       { href: "#/", key: "nav_home", ic: "home" },
       { href: "#/browse", key: "nav_browse", ic: "folder" },
+      { href: "#/ask", key: "nav_ask", ic: "bot" },
       { href: "#/gpa", key: "nav_gpa", ic: "calc" },
       { href: "#/saved", key: "nav_saved", ic: "bookmark" }
     ];
@@ -330,6 +341,8 @@
             '<kbd>/</kbd>' +
           "</div>" +
           '<div class="actions">' +
+            '<button class="icon-btn bell" data-act="nav" data-href="#/alerts" title="' + esc(L("التنبيهات", "Alerts")) + '" aria-label="' + esc(L("التنبيهات", "Alerts")) + '">' + icon("bell") +
+              '<span class="bell__badge"' + (alertCount() ? "" : " hidden") + ">" + (alertCount() > 99 ? "99+" : alertCount()) + "</span></button>" +
             '<button class="icon-btn icon-btn--accent" data-act="sync" title="' + esc(t("sync")) + '" aria-label="' + esc(t("sync")) + '">' + icon("refresh") + "</button>" +
             '<button class="lang-btn" data-act="lang" title="' + esc(t("language")) + '" aria-label="' + esc(t("language")) + '">' +
               icon("globe") + "<span>" + (state.lang === "ar" ? "EN" : "ع") + "</span></button>" +
@@ -341,6 +354,7 @@
           navItems.map(function (item) {
             var active = (item.href === "#/" && current.name === "home") ||
               (item.href === "#/gpa" && current.name === "gpa") ||
+              (item.href === "#/ask" && current.name === "ask") ||
               (item.href === "#/saved" && current.name === "saved") ||
               (item.href === "#/browse" && (current.name === "folder" || current.name === "category" || current.name === "browse"));
             return '<button class="navbtn' + (active ? " is-active" : "") + '" data-act="nav" data-href="' + item.href + '">' +
@@ -389,6 +403,8 @@
     if (parts[0] === "browse") return { name: "browse" };
     if (parts[0] === "gpa") return { name: "gpa" };
     if (parts[0] === "saved") return { name: "saved" };
+    if (parts[0] === "alerts") return { name: "alerts" };
+    if (parts[0] === "ask") return { name: "ask" };
     if (parts[0] === "search") return { name: "search", q: decodeURIComponent(parts.slice(1).join("/")) };
     return { name: "home" };
   }
@@ -416,6 +432,8 @@
     } catch (err) {}
     state.stars = readJSON(LS.stars, []);
     state.recent = readJSON(LS.recent, []);
+    state.chat = readJSON(LS.chat, []);
+    if (!Array.isArray(state.chat)) state.chat = [];
     if (!Array.isArray(state.stars)) state.stars = [];
     if (!Array.isArray(state.recent)) state.recent = [];
 
@@ -454,8 +472,10 @@
     state.loading = false;
     state.error = res.stale ? (res.error || "stale") : null;
     state.index = buildIndex(state.tree);
+    computeAlerts();
     renderShell();
     renderMain();
+    maybeNotify();
   }
 
   function subjectConf(id) {
@@ -535,8 +555,35 @@
     if (act === "open") { e.preventDefault(); openFile(el.getAttribute("data-id")); return; }
     if (act === "back") { e.preventDefault(); history.back(); return; }
     if (act === "retry") { e.preventDefault(); state.loading = true; state.error = null; renderMain(); API.load({ force: true }).then(onData).catch(onError); return; }
+    if (act === "alerts-read") { e.preventDefault(); markAllRead(); return; }
+    if (act === "notif-enable") { e.preventDefault(); enableNotifications(); return; }
+    if (act === "rem-add") { e.preventDefault(); addReminder(); return; }
+    if (act === "rem-del" || act === "rem-done") { e.preventDefault(); reminderAction(el.getAttribute("data-id"), act === "rem-del" ? "del" : "done"); return; }
+    if (act === "ask-example") { e.preventDefault(); sendQuestion(el.getAttribute("data-q")); return; }
+    if (act === "ask-clear") { e.preventDefault(); state.chat = []; writeJSON(LS.chat, []); renderMain(); return; }
+    if (act === "copy-gemini") {
+      e.preventDefault();
+      var pr = el.getAttribute("data-prompt") || "";
+      try { navigator.clipboard.writeText(pr); toast(L("السؤال اتنسخ، الصقه في Gemini", "Question copied, paste it in Gemini")); } catch (err) {}
+      window.open("https://gemini.google.com/app", "_blank", "noopener");
+      return;
+    }
     if (act === "browse-all") { e.preventDefault(); go("#/browse"); return; }
   }
+
+  document.addEventListener("change", function (e) {
+    if (e.target && e.target.getAttribute && e.target.getAttribute("data-act") === "ask-subject") state.askSubject = e.target.value;
+  });
+  document.addEventListener("submit", function (e) {
+    var f = e.target;
+    if (f && f.getAttribute && f.getAttribute("data-act") === "ask-form") {
+      e.preventDefault();
+      var inp = document.getElementById("askq");
+      var v = inp ? inp.value : "";
+      if (inp) inp.value = "";
+      sendQuestion(v);
+    }
+  });
 
   function onKeydown(e) {
     if (e.key === "/" && !/input|textarea|select/i.test(document.activeElement.tagName)) {
@@ -578,6 +625,295 @@
     window.open(driveViewUrl(node.id), "_blank", "noopener");
   }
 
+  /* ------------------------------------------------- alerts & reminders -- */
+
+  function L(ar, en) { return state.lang === "ar" ? ar : en; }
+
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+
+  function daysUntil(dateStr) {
+    var a = new Date(todayStr() + "T00:00:00");
+    var b = new Date(dateStr + "T00:00:00");
+    return Math.round((b - a) / 86400000);
+  }
+
+  function computeAlerts() {
+    var files = state.index ? state.index.files : [];
+    var seen = readJSON(LS.seen, null);
+    if (!Array.isArray(seen)) {
+      /* first visit: everything currently in the library counts as read */
+      seen = files.map(function (e) { return e.node.id; });
+      writeJSON(LS.seen, seen);
+    }
+    var seenSet = {};
+    seen.forEach(function (id) { seenSet[id] = true; });
+    state.newFiles = files.filter(function (e) { return !seenSet[e.node.id]; });
+
+    var annSeen = readJSON(LS.annSeen, []);
+    state.newAnn = (state.sheet.announcements || []).filter(function (a) { return annSeen.indexOf(a.id) === -1; });
+    state.reminders = readJSON(LS.reminders, []);
+    if (!Array.isArray(state.reminders)) state.reminders = [];
+    state.dueReminders = state.reminders.filter(function (r) { return !r.done && daysUntil(r.date) <= 1; });
+  }
+
+  function alertCount() {
+    return (state.newFiles || []).length + (state.newAnn || []).length + (state.dueReminders || []).length;
+  }
+
+  function markAllRead() {
+    var ids = state.index ? state.index.files.map(function (e) { return e.node.id; }) : [];
+    writeJSON(LS.seen, ids);
+    writeJSON(LS.annSeen, (state.sheet.announcements || []).map(function (a) { return a.id; }));
+    computeAlerts();
+    updateBadge();
+    renderMain();
+  }
+
+  function updateBadge() {
+    var n = alertCount();
+    var el = document.querySelector(".bell__badge");
+    if (el) { el.textContent = n > 99 ? "99+" : String(n); el.hidden = n === 0; }
+    try {
+      if (navigator.setAppBadge) { if (n) navigator.setAppBadge(n); else navigator.clearAppBadge(); }
+    } catch (err) {}
+  }
+
+  function notifSupported() { return typeof Notification !== "undefined"; }
+
+  function showNotice(title, body, tag) {
+    if (!notifSupported() || Notification.permission !== "granted") return;
+    var opts = { body: body, tag: tag || "fcai", icon: "./icons/icon-192.png", badge: "./icons/icon-192.png", lang: state.lang, dir: state.lang === "ar" ? "rtl" : "ltr" };
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+        navigator.serviceWorker.ready.then(function (reg) { reg.showNotification(title, opts); })
+          .catch(function () { try { new Notification(title, opts); } catch (e) {} });
+      } else { new Notification(title, opts); }
+    } catch (err) {}
+  }
+
+  /* Runs after each load/sync while the app is open. A static site cannot
+     receive pushes in the background, so this is the honest limit. */
+  function maybeNotify() {
+    if (!notifSupported() || Notification.permission !== "granted") return;
+    var parts = [];
+    if (state.newFiles.length) parts.push(L(state.newFiles.length + " ملف جديد", state.newFiles.length + " new files"));
+    if (state.newAnn.length) parts.push(L(state.newAnn.length + " إعلان جديد", state.newAnn.length + " new announcements"));
+    if (state.dueReminders.length) parts.push(L(state.dueReminders.length + " تذكير قرب موعده", state.dueReminders.length + " reminders due"));
+    if (!parts.length) return;
+    var sig = parts.join("|") + "|" + todayStr();
+    if (readJSON(LS.notifSig, "") === sig) return;
+    writeJSON(LS.notifSig, sig);
+    showNotice("FCAI Hub", parts.join(" · "), "fcai-alerts");
+  }
+
+  function enableNotifications() {
+    if (!notifSupported()) { toast(L("المتصفح ده مش بيدعم الإشعارات", "This browser does not support notifications")); return; }
+    Notification.requestPermission().then(function (perm) {
+      if (perm === "granted") {
+        showNotice("FCAI Hub", L("الإشعارات اشتغلت ✅", "Notifications are on ✅"), "fcai-test");
+        toast(L("الإشعارات اتفعلت", "Notifications enabled"));
+      } else {
+        toast(L("الإشعارات مرفوضة من إعدادات المتصفح", "Notifications are blocked in browser settings"));
+      }
+      renderMain();
+    });
+  }
+
+  function addReminder() {
+    var title = (document.getElementById("remTitle") || {}).value || "";
+    var date = (document.getElementById("remDate") || {}).value || "";
+    if (!title.trim() || !date) { toast(L("اكتب اسم التذكير والتاريخ", "Enter a title and a date")); return; }
+    var list = readJSON(LS.reminders, []);
+    list.push({ id: "r" + Date.now(), title: title.trim().slice(0, 80), date: date, done: false });
+    list.sort(function (a, b) { return a.date.localeCompare(b.date); });
+    writeJSON(LS.reminders, list);
+    computeAlerts(); updateBadge(); renderMain();
+    toast(L("التذكير اتضاف", "Reminder added"));
+  }
+
+  function reminderAction(id, what) {
+    var list = readJSON(LS.reminders, []);
+    list = what === "del" ? list.filter(function (r) { return r.id !== id; })
+      : list.map(function (r) { if (r.id === id) r.done = !r.done; return r; });
+    writeJSON(LS.reminders, list);
+    computeAlerts(); updateBadge(); renderMain();
+  }
+
+  function alertsView() {
+    var perm = notifSupported() ? Notification.permission : "unsupported";
+    var html = '<div class="section__head"><h1 class="section__title">' + esc(L("التنبيهات", "Alerts")) + "</h1>" +
+      '<p class="section__hint">' + (alertCount() ? esc(alertCount() + " " + L("جديد", "new")) : esc(L("مفيش جديد", "All caught up"))) + "</p></div>";
+
+    html += '<div class="panel notif">' +
+      '<div class="notif__text"><strong>' + esc(L("إشعارات الجهاز", "Device notifications")) + "</strong>" +
+      "<span>" + esc(perm === "granted" ? L("شغالة. هتوصلك لما الموقع يكون مفتوح أو متثبت وفيه ملفات جديدة أو تذكير قرب.", "On. You get them when the app is open or installed and there are new files or due reminders.")
+        : perm === "denied" ? L("مقفولة من إعدادات المتصفح. افتحها من إعدادات الموقع.", "Blocked in browser settings. Allow them in the site settings.")
+        : perm === "unsupported" ? L("المتصفح ده مش بيدعم الإشعارات.", "This browser does not support notifications.")
+        : L("فعّلها عشان تتنبه بالملفات الجديدة والتذكيرات.", "Turn them on to hear about new files and reminders.")) + "</span></div>" +
+      (perm === "default" ? '<button class="btn btn--primary btn--sm" data-act="notif-enable">' + icon("bell") + esc(L("فعّل", "Enable")) + "</button>" : "") +
+      (alertCount() ? '<button class="btn btn--sm" data-act="alerts-read">' + icon("check") + esc(L("علّم الكل مقروء", "Mark all read")) + "</button>" : "") +
+      "</div>";
+
+    var ann = (state.sheet.announcements || []).slice().sort(function (a, b) {
+      if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+      return String(b.date).localeCompare(String(a.date));
+    });
+    if (ann.length) {
+      html += '<section class="section"><div class="section__head"><h2 class="section__title">' + esc(t("sec_announcements")) +
+        '</h2></div><div class="alerts">' + ann.slice(0, 10).map(announcementCard).join("") + "</div></section>";
+    }
+
+    html += '<section class="section"><div class="section__head"><h2 class="section__title">' + esc(L("ملفات جديدة", "New files")) + "</h2>" +
+      '<p class="section__hint">' + esc((state.newFiles || []).length + " " + L("ملف", "files")) + "</p></div>";
+    if (!state.newFiles.length) {
+      html += '<div class="panel panel--empty">' + esc(L("مفيش ملفات جديدة من آخر زيارة. أي ملف يتضاف على الدرايف هيظهر هنا بعد المزامنة.", "No new files since your last visit. Files added to Drive show up here after a sync.")) + "</div>";
+    } else {
+      var bySubject = {};
+      state.newFiles.forEach(function (e) { var s = e.trail[1] ? e.trail[1].name : ""; (bySubject[s] = bySubject[s] || []).push(e); });
+      Object.keys(bySubject).forEach(function (s) {
+        html += '<h3 class="subhead">' + esc(s) + ' <span class="chip__count">' + bySubject[s].length + "</span></h3><div class=\"items\">" +
+          bySubject[s].slice(0, 15).map(function (e) { return fileRow(e, { showTrail: true }); }).join("") + "</div>";
+      });
+    }
+    html += "</section>";
+
+    html += '<section class="section"><div class="section__head"><h2 class="section__title">' + esc(L("تذكيرات المواعيد", "Deadline reminders")) + "</h2>" +
+      '<p class="section__hint">' + esc(L("محفوظة على جهازك بس", "Saved on this device only")) + "</p></div>" +
+      '<div class="panel remform"><input id="remTitle" class="input" type="text" maxlength="80" placeholder="' + esc(L("مثلا: تسليم سكشن ماث", "e.g. Math assignment due")) + '" />' +
+      '<input id="remDate" class="input" type="date" min="' + todayStr() + '" />' +
+      '<button class="btn btn--primary" data-act="rem-add">' + icon("plus") + esc(L("أضف", "Add")) + "</button></div>";
+    if (state.reminders.length) {
+      html += '<div class="items rems">' + state.reminders.map(function (r) {
+        var d = daysUntil(r.date);
+        var when = d < 0 ? L("فات من " + (-d) + " يوم", (-d) + "d overdue") : d === 0 ? L("النهاردة", "Today") : d === 1 ? L("بكرة", "Tomorrow") : L("بعد " + d + " يوم", "in " + d + " days");
+        return '<div class="item rem' + (r.done ? " is-done" : "") + (!r.done && d <= 1 ? " is-due" : "") + '">' +
+          '<button class="rem__check" data-act="rem-done" data-id="' + esc(r.id) + '" aria-label="done">' + (r.done ? icon("check") : "") + "</button>" +
+          '<div class="item__main"><div class="item__name">' + esc(r.title) + '</div><div class="item__meta"><span dir="ltr">' + esc(r.date) + "</span><span>" + esc(when) + "</span></div></div>" +
+          '<button class="item__star" data-act="rem-del" data-id="' + esc(r.id) + '" aria-label="delete">' + icon("trash") + "</button></div>";
+      }).join("") + "</div>";
+    }
+    return html + "</section>";
+  }
+
+  /* ----------------------------------------------------- study assistant -- */
+
+  function normAr(s) {
+    return String(s || "").toLowerCase()
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+      .replace(/[إأآا]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
+      .replace(/[^a-z0-9\u0600-\u06FF ]+/g, " ");
+  }
+
+  var STOP = { "ايه": 1, "هو": 1, "هي": 1, "ازاي": 1, "في": 1, "من": 1, "علي": 1, "على": 1, "ده": 1, "دي": 1, "the": 1, "what": 1, "is": 1, "how": 1, "of": 1, "and": 1, "to": 1, "a": 1, "عن": 1, "لو": 1, "ممكن": 1, "شرح": 0 };
+
+  function findRelated(question, subjectName) {
+    var tokens = normAr(question).split(/\s+/).filter(function (w) { return w.length > 1 && !STOP[w]; });
+    if (!tokens.length || !state.index) return [];
+    var scored = [];
+    state.index.files.forEach(function (e) {
+      if (subjectName && (!e.trail[1] || e.trail[1].name !== subjectName)) return;
+      var hay = normAr(e.node.name + " " + e.trail.slice(1).map(function (n) { return n.name; }).join(" "));
+      var score = 0;
+      tokens.forEach(function (w) { if (hay.indexOf(w) > -1) score += w.length > 3 ? 2 : 1; });
+      if (score) scored.push({ e: e, s: score });
+    });
+    scored.sort(function (a, b) { return b.s - a.s; });
+    return scored.slice(0, 6).map(function (x) { return x.e; });
+  }
+
+  function chatMd(text) {
+    var out = esc(text)
+      .replace(/```([\s\S]*?)```/g, function (m, c) { return "<pre dir=\"ltr\">" + c.trim() + "</pre>"; })
+      .replace(/`([^`\n]+)`/g, "<code dir=\"ltr\">$1</code>")
+      .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/^\s*[-*] (.+)$/gm, "<li>$1</li>")
+      .replace(/(<li>[\s\S]*?<\/li>)(?!\s*<li>)/g, "<ul>$1</ul>")
+      .replace(/\n/g, "<br>");
+    return out;
+  }
+
+  function llmLinks(question, subjectName) {
+    var prompt = (subjectName ? "[" + subjectName + "] " : "") + question + (state.lang === "ar" ? " (اشرحلي ببساطة بالمصري وبمثال)" : " (explain simply with an example)");
+    return '<div class="msg__links">' +
+      '<a class="btn btn--sm" target="_blank" rel="noopener" href="https://chatgpt.com/?q=' + encodeURIComponent(prompt) + '">ChatGPT ' + icon("external") + "</a>" +
+      '<button class="btn btn--sm" data-act="copy-gemini" data-prompt="' + esc(prompt) + '">Gemini ' + icon("external") + "</button></div>";
+  }
+
+  function chatMessageHtml(m) {
+    var refs = (m.refs || []).map(function (id) { return state.index && state.index.byId.get(id); }).filter(Boolean);
+    return '<div class="msg msg--' + m.role + '">' +
+      '<div class="msg__bubble">' + (m.role === "bot" ? chatMd(m.text) : esc(m.text)) +
+      (m.links ? llmLinks(m.q || "", m.subject || "") : "") + "</div>" +
+      (refs.length ? '<div class="msg__refs"><span class="msg__refs-label">' + esc(L("ملفات ممكن تفيدك", "Related files")) + '</span><div class="items">' +
+        refs.map(function (e) { return fileRow(e, { showTrail: true }); }).join("") + "</div></div>" : "") +
+      "</div>";
+  }
+
+  function chatLogHtml() {
+    if (!state.chat.length) {
+      var ex = [L("اشرحلي التفاضل بتاع ماث 1", "Explain derivatives (Math 1)"), L("ايه الفرق بين الـ Voltage والـ Current؟", "Voltage vs current?"), L("فين ملخصات الفيزياء؟", "Where are the physics summaries?")];
+      return '<div class="chat__empty">' + icon("bot") + "<h2>" + esc(L("اسألني في المنهج", "Ask me about your courses")) + "</h2>" +
+        "<p>" + esc(L("بشرح الأفكار وبدلك على الملفات المناسبة من مكتبتك.", "I explain ideas and point you to matching files in your library.")) + "</p>" +
+        '<div class="chips">' + ex.map(function (q) { return '<button class="chip" data-act="ask-example" data-q="' + esc(q) + '">' + esc(q) + "</button>"; }).join("") + "</div></div>";
+    }
+    return state.chat.map(chatMessageHtml).join("") + (state.asking ? '<div class="msg msg--bot"><div class="msg__bubble typing"><i></i><i></i><i></i></div></div>' : "");
+  }
+
+  function askView() {
+    var subs = (CFG.SUBJECTS || []).map(function (s) {
+      var name = s.ar;
+      return '<option value="' + esc(name) + '"' + (state.askSubject === name ? " selected" : "") + ">" + esc(state.lang === "ar" ? s.ar : s.en) + "</option>";
+    }).join("");
+    return '<div class="chat">' +
+      '<div class="chat__head"><div><h1 class="section__title">' + esc(L("مساعد المذاكرة", "Study assistant")) + "</h1>" +
+      '<p class="section__hint">' + esc(L("إجابات بالذكاء الاصطناعي ممكن تغلط. راجع المحاضرة.", "AI answers can be wrong. Check your lectures.")) + "</p></div>" +
+      '<div class="chat__tools"><select class="select" data-act="ask-subject" aria-label="subject"><option value="">' + esc(L("كل المواد", "All subjects")) + "</option>" + subs + "</select>" +
+      (state.chat.length ? '<button class="btn btn--sm" data-act="ask-clear">' + icon("trash") + esc(L("مسح", "Clear")) + "</button>" : "") + "</div></div>" +
+      '<div class="chat__log" id="chatlog" aria-live="polite">' + chatLogHtml() + "</div>" +
+      '<form class="chat__form" data-act="ask-form"><input id="askq" class="input" type="text" maxlength="600" autocomplete="off" placeholder="' +
+        esc(L("اكتب سؤالك هنا…", "Type your question…")) + '" /><button class="btn btn--primary" type="submit" aria-label="send">' + icon("send") + "</button></form></div>";
+  }
+
+  function renderChat() {
+    var log = document.getElementById("chatlog");
+    if (!log) return;
+    log.innerHTML = chatLogHtml();
+    log.scrollTop = log.scrollHeight;
+    writeJSON(LS.chat, state.chat.slice(-20));
+  }
+
+  function sendQuestion(q) {
+    q = String(q || "").trim();
+    if (!q || state.asking) return;
+    var subj = state.askSubject || "";
+    state.chat.push({ role: "user", text: q });
+    state.asking = true;
+    renderChat();
+    var refs = findRelated(q, subj).map(function (e) { return e.node.id; });
+
+    function done(text, withLinks) {
+      state.asking = false;
+      state.chat.push({ role: "bot", text: text, refs: refs, links: !!withLinks, q: q, subject: subj });
+      renderChat();
+    }
+    function fallback(reason) {
+      var intro = reason === "daily_limit"
+        ? L("وصلنا للحد اليومي للمساعد. دي أقرب ملفات من مكتبتك، وتقدر تسأل ChatGPT أو Gemini من تحت.", "Daily assistant limit reached. Here are the closest files from your library; you can also ask ChatGPT or Gemini below.")
+        : L("المساعد الذكي لسه مش متفعل على الموقع. دي أقرب ملفات من مكتبتك لسؤالك، وتقدر تكمل مع ChatGPT أو Gemini من تحت.", "The built-in AI is not switched on yet. Here are the closest files in your library; you can continue with ChatGPT or Gemini below.");
+      done(refs.length ? intro : intro + "\n" + L("مفيش ملف اسمه قريب من سؤالك.", "No file name matches your question."), true);
+    }
+
+    if (!(CFG.AI && CFG.AI.enabled) || !CFG.API_URL) { setTimeout(function () { fallback("ai_disabled"); }, 250); return; }
+    API.ask(q, subj).then(function (res) {
+      if (res && res.answer) done(res.answer, false); else fallback("ai_error");
+    }).catch(function (err) {
+      fallback(err && err.message === "daily_limit" ? "daily_limit" : "ai_disabled");
+    });
+  }
+
   /* --------------------------------------------------------------- views -- */
 
   function renderMain() {
@@ -593,11 +929,14 @@
     else if (r.name === "browse") html = browseView();
     else if (r.name === "category") html = categoryView(r.key);
     else if (r.name === "saved") html = savedView();
+    else if (r.name === "alerts") html = alertsView();
+    else if (r.name === "ask") html = askView();
     else if (r.name === "search") html = searchView(r.q);
     else if (r.name === "gpa") html = window.GPAView ? window.GPAView.render(state.lang, t, esc) : "";
     else html = homeView();
 
     main.innerHTML = html;
+    if (r.name === "ask") { var lg = document.getElementById("chatlog"); if (lg) lg.scrollTop = lg.scrollHeight; }
     if (r.name === "gpa" && window.GPAView) window.GPAView.mount(main);
   }
 

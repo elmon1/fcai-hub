@@ -73,6 +73,11 @@ window.APP_CONFIG = {
   /* Category folders shown as filter chips on the home page. */
   CATEGORIES: ["شرح ومحاضرات", "ملخصات وشيتات", "بنوك وأسئلة", "ميدات سنين سابقة", "فاينلات سنين سابقة", "كتاب الجامعة"],
 
+  /* Study assistant. Real AI answers need the Apps Script API and a
+     GEMINI_API_KEY script property (see README). Without it the assistant
+     searches the library and offers ChatGPT / Gemini with the question filled in. */
+  AI: { enabled: true },
+
   /* 10) WhatsApp support button. Number in international format, digits only. */
   SUPPORT: {
     whatsapp: "201021844185",
