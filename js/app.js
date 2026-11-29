@@ -11,6 +11,8 @@
     theme: "fcaihub:theme",
     lang: "fcaihub:lang",
     layout: "fcaihub:layout",
+    filter: "fcaihub:filter",
+    sort: "fcaihub:sort",
     stars: "fcaihub:stars",
     recent: "fcaihub:recent",
     seen: "fcaihub:seen:v1",
@@ -60,6 +62,7 @@
     bookmark: '<path d="M6 3.5h12v17l-6-4-6 4Z"/>',
     external: '<path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/>',
     download: '<path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/>',
+    link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
     close: '<path d="M6 6l12 12M18 6 6 18"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6h.01"/>',
     alert: '<path d="M12 3 2.8 20h18.4Z"/><path d="M12 9v5M12 17h.01"/>',
@@ -143,9 +146,9 @@
     var m = String(mime || "").toLowerCase();
     var ext = String(name || "").split(".").pop().toLowerCase();
     if (m.indexOf("pdf") > -1 || ext === "pdf") return "pdf";
-    if (m.indexOf("presentation") > -1 || m.indexOf("powerpoint") > -1 || /^(ppt|pptx|key)$/.test(ext)) return "ppt";
-    if (m.indexOf("word") > -1 || m.indexOf("document") > -1 || /^(doc|docx|rtf|txt)$/.test(ext)) return "doc";
-    if (m.indexOf("sheet") > -1 || m.indexOf("excel") > -1 || /^(xls|xlsx|csv)$/.test(ext)) return "xls";
+    if (m.indexOf("presentation") > -1 || m.indexOf("powerpoint") > -1 || /^(ppt|pptx|pps|ppsx|key)$/.test(ext)) return "ppt";
+    if (m.indexOf("word") > -1 || m.indexOf("document") > -1 || /^(doc|docx|odt|rtf|txt)$/.test(ext)) return "doc";
+    if (m.indexOf("sheet") > -1 || m.indexOf("excel") > -1 || /^(xls|xlsx|ods|csv)$/.test(ext)) return "xls";
     if (m.indexOf("zip") > -1 || m.indexOf("rar") > -1 || /^(zip|rar|7z|tar|gz)$/.test(ext)) return "zip";
     if (m.indexOf("video") > -1 || /^(mp4|mkv|mov|avi|webm)$/.test(ext)) return "vid";
     if (m.indexOf("audio") > -1 || /^(mp3|m4a|wav|ogg|aac)$/.test(ext)) return "aud";
@@ -154,7 +157,7 @@
     return "file";
   }
 
-  var KIND_LABEL = { pdf: "PDF", ppt: "PPT", doc: "DOC", xls: "XLS", zip: "ZIP", vid: "MP4", aud: "AUD", img: "IMG", link: "LNK", file: "FILE", folder: "DIR" };
+  var KIND_LABEL = { pdf: "PDF", ppt: "PPT", doc: "DOC", xls: "XLS", zip: "ZIP", vid: "VID", aud: "AUD", img: "IMG", link: "LNK", file: "FILE", folder: "DIR" };
   var KIND_GROUP = { pdf: "pdf", ppt: "slides", doc: "docs", xls: "docs", zip: "other", vid: "video", aud: "audio", img: "image", link: "other", file: "other", folder: "folder" };
 
   function fileBadge(kind) {
@@ -183,6 +186,43 @@
     toast._t = setTimeout(function () { el.classList.remove("is-on"); }, 2200);
   }
 
+  function copyText(text) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(function () {});
+        return;
+      }
+    } catch (err) {}
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+    } catch (err) {}
+  }
+
+  /* KaTeX math rendering for assistant answers (loaded via CDN in index.html). */
+  function renderMath() {
+    if (!window.renderMathInElement) return;
+    var root = document.getElementById("chatlog") || document.getElementById("main");
+    if (!root) return;
+    try {
+      window.renderMathInElement(root, {
+        delimiters: [
+          { left: "$$", right: "$$", display: true },
+          { left: "$", right: "$", display: false },
+          { left: "\\(", right: "\\)", display: false },
+          { left: "\\[", right: "\\]", display: true }
+        ],
+        throwOnError: false
+      });
+    } catch (err) {}
+  }
+
   /* ------------------------------------------------------------ indexing -- */
 
   function buildIndex(root) {
@@ -209,6 +249,30 @@
       }
     }
     walk(root, []);
+    var realTotalFiles = files.length;
+    var realTotalSize = files.reduce(function (sum, f) { return sum + (Number(f.node.size) || 0); }, 0);
+    addLabPages(root);
+
+    /* Physics 1 lab pages (static HTML, from CFG.LAB): searchable virtual
+       file entries so search + the assistant's related files can find them. */
+    function addLabPages(rootNode) {
+      var lab = CFG.LAB || {};
+      var pages = lab.pages || [];
+      var base = lab.base || "physics-1-lab/";
+      var trail = [rootNode, { name: "فيزياء 1", type: "folder" }, { name: "تجارب المعمل", type: "folder" }];
+      function add(name, url, id) {
+        var node = { id: id, name: name, type: "file", mime: "text/html", size: 0, updated: "", labUrl: url };
+        var entry = { node: node, trail: trail };
+        byId.set(node.id, entry);
+        files.push(entry);
+      }
+      pages.forEach(function (p) {
+        add(p.ar + " — " + p.en + " (تجربة عملية)", base + "experiments/" + p.slug + ".html", "lab:" + p.slug);
+      });
+      (lab.extra || []).forEach(function (p) {
+        add(p.ar + " — " + p.en, base + (p.url || (p.slug + ".html")), "lab:" + p.slug);
+      });
+    }
 
     function countFiles(node) {
       if (countCache.has(node.id)) return countCache.get(node.id);
@@ -217,7 +281,6 @@
       return total;
     }
     folders.forEach(function (f) { f.count = countFiles(f.node); });
-    var totalSize = files.reduce(function (sum, f) { return sum + (Number(f.node.size) || 0); }, 0);
 
     return {
       byId: byId,
@@ -226,9 +289,9 @@
       categories: categories,
       subjects: (root.children || []).filter(function (c) { return c.type === "folder"; }),
       counts: countCache,
-      totalFiles: files.length,
+      totalFiles: realTotalFiles,
       totalFolders: folders.length,
-      totalSize: totalSize
+      totalSize: realTotalSize
     };
   }
 
@@ -241,6 +304,8 @@
     var kind = fileKind(node.mime, node.name);
     var starred = isStarred(node.id);
     var trail = entry.trail.slice(1).map(function (n) { return n.name; }).join(" › ");
+    var dl = node.labUrl || driveDownloadUrl(node);
+    var shareUrl = node.labUrl ? new URL(node.labUrl, location.href).href : driveViewUrl(node.id);
     return '' +
       '<div class="item" data-act="open" data-id="' + esc(node.id) + '" role="button" tabindex="0" aria-label="' + esc(node.name) + '">' +
         fileBadge(kind) +
@@ -256,8 +321,10 @@
           '<button class="item__star' + (starred ? " is-on" : "") + '" data-act="star" data-id="' + esc(node.id) + '" ' +
             'aria-label="' + esc(starred ? t("unstar") : t("star")) + '" title="' + esc(starred ? t("unstar") : t("star")) + '">' +
             icon("star") + "</button>" +
-          '<a class="item__star" href="' + esc(driveDownloadUrl(node)) + '" target="_blank" rel="noopener" ' +
+          '<a class="item__star" href="' + esc(dl) + '" target="_blank" rel="noopener" ' +
             'data-stop="1" aria-label="' + esc(t("download")) + '" title="' + esc(t("download")) + '">' + icon("download") + "</a>" +
+          '<button class="item__star" data-act="copy-link" data-url="' + esc(shareUrl) + '" data-stop="1" ' +
+            'aria-label="' + esc(L("نسخ اللينك", "Copy link")) + '" title="' + esc(L("نسخ اللينك", "Copy link")) + '">' + icon("link") + "</button>" +
         "</div>" +
       "</div>";
   }
@@ -296,6 +363,7 @@
     try { localStorage.setItem(LS.theme, state.theme); } catch (err) {}
     applyTheme();
     renderShell();
+    renderMain();
     var btn = document.querySelector('[data-act="theme"]');
     if (btn) btn.title = t("theme") + " — " + t("theme_" + state.theme);
   }
@@ -397,12 +465,14 @@
 
   /* -------------------------------------------------------------- router -- */
 
+  function safeDecode(s) { try { return decodeURIComponent(s); } catch (err) { return s; } }
+
   function route() {
     var hash = location.hash.replace(/^#\/?/, "");
     var parts = hash.split("/").filter(function (p) { return p.length; });
     if (!parts.length) return { name: "home" };
     if (parts[0] === "f") return { name: "folder", id: parts[1] || "" };
-    if (parts[0] === "c") return { name: "category", key: decodeURIComponent(parts.slice(1).join("/")) };
+    if (parts[0] === "c") return { name: "category", key: safeDecode(parts.slice(1).join("/")) };
     if (parts[0] === "browse") return { name: "browse" };
     if (parts[0] === "gpa") return { name: "gpa" };
     if (parts[0] === "saved") return { name: "saved" };
@@ -410,7 +480,7 @@
     if (parts[0] === "ask") return { name: "ask" };
     if (parts[0] === "about") return { name: "about" };
     if (parts[0] === "explain") return { name: "explain", idx: parts[1] === undefined ? -1 : parseInt(parts[1], 10) };
-    if (parts[0] === "search") return { name: "search", q: decodeURIComponent(parts.slice(1).join("/")) };
+    if (parts[0] === "search") return { name: "search", q: safeDecode(parts.slice(1).join("/")) };
     return { name: "home" };
   }
 
@@ -443,6 +513,8 @@
       state.lang = localStorage.getItem(LS.lang) || CFG.DEFAULT_LANG || "ar";
       state.theme = localStorage.getItem(LS.theme) || CFG.DEFAULT_THEME || "system";
       state.layout = localStorage.getItem(LS.layout) || (window.innerWidth < 760 ? "list" : "grid");
+      state.filter = localStorage.getItem(LS.filter) || "all";
+      state.sort = localStorage.getItem(LS.sort) || "name";
     } catch (err) {}
     state.stars = readJSON(LS.stars, []);
     state.recent = readJSON(LS.recent, []);
@@ -487,8 +559,16 @@
     state.error = res.stale ? (res.error || "stale") : null;
     state.index = buildIndex(state.tree);
     computeAlerts();
+    /* A background refresh rebuilds the shell — keep the search box text
+       and focus if the user was typing when it happened. */
+    var qEl = document.getElementById("q");
+    var qKeep = qEl && document.activeElement === qEl ? qEl.value : null;
     renderShell();
     renderMain();
+    if (qKeep !== null) {
+      var qEl2 = document.getElementById("q");
+      if (qEl2) { qEl2.value = qKeep; qEl2.focus(); }
+    }
     maybeNotify();
   }
 
@@ -563,8 +643,13 @@
     if (act === "theme") { e.preventDefault(); cycleTheme(); return; }
     if (act === "lang") { e.preventDefault(); setLang(state.lang === "ar" ? "en" : "ar"); return; }
     if (act === "layout") { e.preventDefault(); state.layout = el.getAttribute("data-value"); try { localStorage.setItem(LS.layout, state.layout); } catch (err) {} renderMain(); return; }
-    if (act === "sort") { e.preventDefault(); state.sort = el.value || el.getAttribute("data-value"); renderMain(); return; }
-    if (act === "filter") { e.preventDefault(); state.filter = el.getAttribute("data-value"); renderMain(); return; }
+    if (act === "filter") { e.preventDefault(); state.filter = el.getAttribute("data-value"); try { localStorage.setItem(LS.filter, state.filter); } catch (err) {} renderMain(); return; }
+    if (act === "copy-link") {
+      e.preventDefault();
+      copyText(el.getAttribute("data-url") || "");
+      toast(L("اللينك اتنسخ", "Link copied"));
+      return;
+    }
     if (act === "star") { e.preventDefault(); toggleStar(el.getAttribute("data-id")); return; }
     if (act === "open") { e.preventDefault(); openFile(el.getAttribute("data-id")); return; }
     if (act === "back") { e.preventDefault(); history.back(); return; }
@@ -586,7 +671,14 @@
   }
 
   document.addEventListener("change", function (e) {
-    if (e.target && e.target.getAttribute && e.target.getAttribute("data-act") === "ask-subject") state.askSubject = e.target.value;
+    if (!e.target || !e.target.getAttribute) return;
+    var act = e.target.getAttribute("data-act");
+    if (act === "ask-subject") state.askSubject = e.target.value;
+    if (act === "sort") {
+      state.sort = e.target.value || "name";
+      try { localStorage.setItem(LS.sort, state.sort); } catch (err) {}
+      renderMain();
+    }
   });
   document.addEventListener("submit", function (e) {
     var f = e.target;
@@ -636,6 +728,7 @@
       state.recent.filter(function (r) { return r.id !== node.id; })
     ).slice(0, 8);
     writeJSON(LS.recent, state.recent);
+    if (node.labUrl) { window.open(node.labUrl, "_blank", "noopener"); return; }
     window.open(driveViewUrl(node.id), "_blank", "noopener");
   }
 
@@ -664,7 +757,7 @@
     }
     var seenSet = {};
     seen.forEach(function (id) { seenSet[id] = true; });
-    state.newFiles = files.filter(function (e) { return !seenSet[e.node.id]; });
+    state.newFiles = files.filter(function (e) { return !seenSet[e.node.id] && !e.node.labUrl; });
 
     var annSeen = readJSON(LS.annSeen, []);
     state.newAnn = (state.sheet.announcements || []).filter(function (a) { return annSeen.indexOf(a.id) === -1; });
@@ -725,7 +818,7 @@
 
   function enableNotifications() {
     if (!notifSupported()) { toast(L("المتصفح ده مش بيدعم الإشعارات", "This browser does not support notifications")); return; }
-    Notification.requestPermission().then(function (perm) {
+    var done = function (perm) {
       if (perm === "granted") {
         showNotice("FCAI Hub", L("الإشعارات اشتغلت ✅", "Notifications are on ✅"), "fcai-test");
         toast(L("الإشعارات اتفعلت", "Notifications enabled"));
@@ -733,7 +826,13 @@
         toast(L("الإشعارات مرفوضة من إعدادات المتصفح", "Notifications are blocked in browser settings"));
       }
       renderMain();
-    });
+    };
+    try {
+      /* Old Safari: requestPermission() takes a callback and returns
+         undefined instead of a Promise — handle both shapes. */
+      var pr = Notification.requestPermission(done);
+      if (pr && pr.then) pr.then(done);
+    } catch (err) { done("default"); }
   }
 
   function addReminder() {
@@ -829,23 +928,40 @@
     var scored = [];
     state.index.files.forEach(function (e) {
       if (subjectName && (!e.trail[1] || e.trail[1].name !== subjectName)) return;
-      var hay = normAr(e.node.name + " " + e.trail.slice(1).map(function (n) { return n.name; }).join(" "));
-      var score = 0;
-      tokens.forEach(function (w) { if (hay.indexOf(w) > -1) score += w.length > 3 ? 2 : 1; });
-      if (score) scored.push({ e: e, s: score });
+      /* A file only counts if a question word matches its NAME, not just
+         the subject folder — otherwise every file of a subject looks
+         "related" and the suggestions are meaningless. */
+      var nameHay = normAr(e.node.name);
+      var trailHay = normAr(e.trail.slice(1).map(function (n) { return n.name; }).join(" "));
+      var nameScore = 0, trailScore = 0;
+      tokens.forEach(function (w) {
+        var pts = w.length > 3 ? 2 : 1;
+        if (nameHay.indexOf(w) > -1) nameScore += pts;
+        else if (trailHay.indexOf(w) > -1) trailScore += pts;
+      });
+      if (nameScore > 0) scored.push({ e: e, s: nameScore * 2 + trailScore });
     });
     scored.sort(function (a, b) { return b.s - a.s; });
     return scored.slice(0, 6).map(function (x) { return x.e; });
   }
 
   function chatMd(text) {
-    var out = esc(text)
-      .replace(/```([\s\S]*?)```/g, function (m, c) { return "<pre dir=\"ltr\">" + c.trim() + "</pre>"; })
-      .replace(/`([^`\n]+)`/g, "<code dir=\"ltr\">$1</code>")
-      .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
-      .replace(/^\s*[-*] (.+)$/gm, "<li>$1</li>")
-      .replace(/(<li>[\s\S]*?<\/li>)(?!\s*<li>)/g, "<ul>$1</ul>")
-      .replace(/\n/g, "<br>");
+    /* Keep code blocks out while formatting the rest, so <br> and bold
+       never leak inside <pre>. Consecutive "- " lines become one <ul>. */
+    var blocks = [];
+    var out = esc(text).replace(/```([\s\S]*?)```/g, function (m, c) {
+      blocks.push('<pre dir="ltr">' + c.replace(/^\n+|\n+$/g, "") + "</pre>");
+      return "\u0000" + (blocks.length - 1) + "\u0000";
+    });
+    out = out
+      .replace(/`([^`\n]+)`/g, '<code dir="ltr">$1</code>')
+      .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+    out = out.replace(/((?:^[ \t]*[-*] .+(?:\n|$))+)/gm, function (m) {
+      var items = m.replace(/^[ \t]*[-*] (.+)$/gm, "<li>$1</li>").replace(/\n/g, "");
+      return "<ul>" + items + "</ul>";
+    });
+    out = out.replace(/\n/g, "<br>");
+    out = out.replace(/\u0000(\d+)\u0000/g, function (m, i) { return blocks[+i]; });
     return out;
   }
 
@@ -897,6 +1013,7 @@
     log.innerHTML = chatLogHtml();
     log.scrollTop = log.scrollHeight;
     writeJSON(LS.chat, state.chat.slice(-20));
+    renderMath();
   }
 
   function sendQuestion(q) {
@@ -916,6 +1033,8 @@
     function fallback(reason) {
       var intro = reason === "daily_limit"
         ? L("وصلنا للحد اليومي للمساعد. دي أقرب ملفات من مكتبتك، وتقدر تسأل ChatGPT أو Gemini من تحت.", "Daily assistant limit reached. Here are the closest files from your library; you can also ask ChatGPT or Gemini below.")
+        : reason === "ai_error"
+        ? L("حصل عطل مؤقت في المساعد، جرّب سؤالك تاني بعد شوية. دي أقرب ملفات من مكتبتك لسؤالك.", "The assistant hit a temporary error, please try again shortly. Here are the closest files in your library.")
         : L("المساعد الذكي لسه مش متفعل على الموقع. دي أقرب ملفات من مكتبتك لسؤالك، وتقدر تكمل مع ChatGPT أو Gemini من تحت.", "The built-in AI is not switched on yet. Here are the closest files in your library; you can continue with ChatGPT or Gemini below.");
       done(refs.length ? intro : intro + "\n" + L("مفيش ملف اسمه قريب من سؤالك.", "No file name matches your question."), true);
     }
@@ -924,7 +1043,7 @@
     API.ask(q, subj).then(function (res) {
       if (res && res.answer) done(res.answer, false); else fallback("ai_error");
     }).catch(function (err) {
-      fallback(err && err.message === "daily_limit" ? "daily_limit" : "ai_disabled");
+      fallback(err && err.message === "daily_limit" ? "daily_limit" : (err && err.message === "ai_disabled" ? "ai_disabled" : "ai_error"));
     });
   }
 
@@ -952,7 +1071,7 @@
     else html = homeView();
 
     main.innerHTML = html;
-    if (r.name === "ask") { var lg = document.getElementById("chatlog"); if (lg) lg.scrollTop = lg.scrollHeight; }
+    if (r.name === "ask") { var lg = document.getElementById("chatlog"); if (lg) lg.scrollTop = lg.scrollHeight; renderMath(); }
     if (r.name === "gpa" && window.GPAView) window.GPAView.mount(main);
   }
 
@@ -1169,10 +1288,11 @@
       '<a class="btn btn--sm" style="margin-inline-start:auto" href="' + esc(driveFolderUrl(node.id)) +
         '" target="_blank" rel="noopener">' + esc(t("open_drive")) + icon("external") + "</a></div>";
 
-    if (node.id === "1ykeP52ZKYhF7wgx1eUjxJKbI-JL684XP" || node.id === "1WWR_9WxFFb83hj7V06sHn7WpTegyf5ub") {
-      html += '<a href="physics-1-lab/index.html" style="display:block;text-decoration:none;margin:14px 0;padding:14px 16px;border:1px solid #2a3a5f;border-radius:12px;background:#16213a;color:inherit">' +
-        '<span style="display:block;font-weight:700;font-size:17px">🧪 صفحات تجارب المعمل</span>' +
-        '<span style="display:block;font-size:14px;opacity:.85">شرح كل تجربة وخطواتها والرسم التخيلي والمحاكاة — الـ 8 تجارب (4 ميكانيكا + 4 حرارة)</span></a>';
+    var labCfg = CFG.LAB || { folders: [], base: "physics-1-lab/" };
+    if (labCfg.folders && labCfg.folders.indexOf(node.id) > -1) {
+      html += '<a class="lab-banner" href="' + esc(labCfg.base) + 'index.html">' +
+        '<span class="lab-banner__title">' + esc(L("🧪 صفحات تجارب المعمل", "🧪 Physics lab pages")) + '</span>' +
+        '<span class="lab-banner__text">' + esc(L("شرح كل تجربة وخطواتها والرسم التخيلي والمحاكاة — الـ 8 تجارب (4 ميكانيكا + 4 حرارة)", "Each experiment explained with steps, diagrams and simulations — 8 experiments (4 mechanics + 4 heat)")) + '</span></a>';
     }
 
     html += toolbar(files.length);
@@ -1237,11 +1357,11 @@
   }
 
   function searchView(q) {
-    var needle = String(q || "").trim().toLowerCase();
+    var needle = normAr(String(q || "").trim());
     if (!needle) return '<div class="empty"><p class="empty__title">' + esc(t("search_title")) + "</p></div>";
     var results = allFilesFlat().filter(function (e) {
-      if (e.node.name.toLowerCase().indexOf(needle) > -1) return true;
-      return e.trail.some(function (n) { return n.name.toLowerCase().indexOf(needle) > -1; });
+      if (normAr(e.node.name).indexOf(needle) > -1) return true;
+      return e.trail.some(function (n) { return normAr(n.name).indexOf(needle) > -1; });
     });
     var html = '<div class="section__head"><h1 class="section__title">' + esc(t("search_title")) + ": " + esc(q) + "</h1>" +
       '<p class="section__hint">' + results.length + " " + esc(t("search_count")) + "</p></div>";

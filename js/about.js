@@ -1,7 +1,7 @@
 /* FCAI Hub — About / settings page */
 (function () {
   "use strict";
-  var VERSION = "12";
+  var VERSION = "13";
   function ar() { return (document.documentElement.lang || "ar") === "ar"; }
   function L(a, e) { return ar() ? a : e; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
@@ -44,7 +44,7 @@
       var jobs = [];
       if (window.caches) jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }));
       if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
-      Promise.all(jobs).then(function () { location.reload(); });
+      Promise.all(jobs).then(function () { location.reload(); }).catch(function () { location.reload(); });
     }
   });
 })();

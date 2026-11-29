@@ -1184,3 +1184,12 @@ body { overscroll-behavior-y: none; }
   .gpa-table .col-points { text-align: center; }
   .footer { padding-bottom: 96px; }
 }
+
+/* Physics 1 lab banner (folder view) — theme-aware, works in light and dark. */
+.lab-banner { display: block; text-decoration: none; margin: 14px 0; padding: 14px 16px; border: 1px solid var(--stroke-strong); border-radius: var(--radius-sm); background: var(--surface-solid); color: var(--text); box-shadow: var(--shadow-sm); }
+.lab-banner__title { display: block; font-weight: 800; font-size: 17px; margin-bottom: 4px; }
+.lab-banner__text { display: block; font-size: 14px; color: var(--muted); }
+
+/* Explain page wrapper and PWA install/update button. */
+.explain { display: block; }
+.pwa-go { white-space: nowrap; }

@@ -17,7 +17,7 @@
  */
 
 var ROOT_FOLDER_ID = '1iB38NCmGexQ_voAZ_6uP4q6OEQpwafbO';
-var SHEET_ID = ''; // optional: id of the CMS spreadsheet
+var SHEET_ID = '1Xe9leAEv8MLTPlNRRruThbEgS2VYSq6wmokG8G7Fir0'; // FCAI Hub Announcements // optional: id of the CMS spreadsheet
 // Only these subject folders are returned (same list as js/config.js).
 var SUBJECT_IDS = [
   '1oSKUVZhqU6_BU-EzRUvB55MQQN2c5xVX', // Math 1

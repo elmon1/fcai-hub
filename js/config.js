@@ -82,5 +82,28 @@ window.APP_CONFIG = {
   SUPPORT: {
     whatsapp: "201027380917",
     display: "01027380917"
+  },
+
+  /* 11) Physics 1 lab pages (static HTML under physics-1-lab/). These are
+        added to the search index and to the assistant's related files, and
+        the Physics 1 / lab folders show a banner linking to them. */
+  LAB: {
+    folders: ["1ykeP52ZKYhF7wgx1eUjxJKbI-JL684XP", "1WWR_9WxFFb83hj7V06sHn7WpTegyf5ub"],
+    base: "physics-1-lab/",
+    pages: [
+      { slug: "01-simple-pendulum",            ar: "البندول البسيط",                     en: "Simple Pendulum" },
+      { slug: "02-hookes-law",                 ar: "قانون هوك",                          en: "Hooke's Law" },
+      { slug: "03-viscosity-stokes",           ar: "الحركة في وسط مقاوم — اللزوجة",     en: "Viscosity (Stokes' Law)" },
+      { slug: "04-air-track",                  ar: "المسار الهوائي",                     en: "Air Track" },
+      { slug: "05-mechanical-equivalent-of-heat", ar: "المكافئ الميكانيكي للحرارة",     en: "Mechanical Equivalent of Heat" },
+      { slug: "06-specific-heat",              ar: "الحرارة النوعية لمعدن",              en: "Specific Heat" },
+      { slug: "07-boyles-law",                 ar: "قانون بويل",                         en: "Boyle's Law" },
+      { slug: "08-linear-thermal-expansion",   ar: "التمدد الطولي للمواد الصلبة",        en: "Linear Thermal Expansion" },
+      { slug: "09-latent-heat-of-fusion",      ar: "الحرارة الكامنة لانصهار الثلج",      en: "Latent Heat of Fusion of Ice" }
+    ],
+    extra: [
+      { slug: "index",      ar: "تجارب معمل فيزياء 1 — كل التجارب", en: "Physics 1 Lab — All experiments", url: "index.html" },
+      { slug: "simulators", ar: "محاكاة المعمل أونلاين",            en: "Lab simulators",                  url: "simulators.html" }
+    ]
   }
 };

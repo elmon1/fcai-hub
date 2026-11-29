@@ -4,7 +4,7 @@
    Library API: never cached here (the app keeps its own 10-minute copy).
    ========================================================================== */
 
-var VERSION = "fcaihub-v12";
+var VERSION = "fcaihub-v13";
 var SHELL = [
   "./",
   "./index.html",
@@ -24,13 +24,28 @@ var SHELL = [
   "./data/library.json",
   "./icons/icon.svg",
   "./icons/icon-192.png",
-  "./icons/icon-512.png"
+  "./icons/icon-512.png",
+  "./physics-1-lab/index.html",
+  "./physics-1-lab/simulators.html",
+  "./physics-1-lab/experiments/01-simple-pendulum.html",
+  "./physics-1-lab/experiments/02-hookes-law.html",
+  "./physics-1-lab/experiments/03-viscosity-stokes.html",
+  "./physics-1-lab/experiments/04-air-track.html",
+  "./physics-1-lab/experiments/05-mechanical-equivalent-of-heat.html",
+  "./physics-1-lab/experiments/06-specific-heat.html",
+  "./physics-1-lab/experiments/07-boyles-law.html",
+  "./physics-1-lab/experiments/08-linear-thermal-expansion.html",
+  "./physics-1-lab/experiments/09-latent-heat-of-fusion.html"
 ];
 
 self.addEventListener("install", function (event) {
   event.waitUntil(
     caches.open(VERSION).then(function (cache) {
-      return cache.addAll(SHELL.map(function (url) { return new Request(url, { cache: "reload" }); }));
+      /* Cache each file on its own: one missing file must not fail the
+         whole install (cache.addAll is all-or-nothing). */
+      return Promise.all(SHELL.map(function (url) {
+        return cache.add(new Request(url, { cache: "reload" })).catch(function () {});
+      }));
     }).then(function () { return self.skipWaiting(); })
   );
 });
@@ -76,7 +91,7 @@ self.addEventListener("fetch", function (event) {
           caches.open(VERSION).then(function (cache) { cache.put(req, copy); });
         }
         return res;
-      }).catch(function () { return cached; });
+      }).catch(function () { return cached || caches.match("./offline.html"); });
       return cached || network;
     })
   );

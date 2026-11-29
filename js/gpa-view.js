@@ -108,8 +108,8 @@ window.GPAView = (function () {
     var req = window.GPA.required(sem, data.prevGpa, data.prevHours, data.target, data.targetHours);
     var reqEl = document.getElementById("gpaReq");
     if (reqEl) {
-      reqEl.textContent = req ? (req.reachable ? req.gpa.toFixed(2) : t("gpa_impossible")) : "—";
-      reqEl.style.color = req && !req.reachable ? "var(--danger)" : "";
+      reqEl.textContent = req ? (req.achieved ? t("gpa_achieved") : (req.reachable ? req.gpa.toFixed(2) : t("gpa_impossible"))) : "—";
+      reqEl.style.color = req && !req.reachable ? "var(--danger)" : (req && req.achieved ? "var(--ok)" : "");
     }
 
     data.rows.forEach(function (row, i) {

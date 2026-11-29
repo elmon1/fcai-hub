@@ -103,7 +103,8 @@ window.GPA = (function () {
     var doneHours = ph + semester.gradedCredits;
     var donePoints = pg * ph + semester.points;
     var need = (t * (doneHours + rem) - donePoints) / rem;
-    return { gpa: need, reachable: need <= 4.0001 && need >= 0 };
+    if (need <= 0) return { gpa: 0, reachable: true, achieved: true };
+    return { gpa: need, reachable: need <= 4.0001 };
   }
 
   return {
@@ -118,3 +119,4 @@ window.GPA = (function () {
     required: required
   };
 })();
+
