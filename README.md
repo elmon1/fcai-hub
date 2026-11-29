@@ -37,3 +37,23 @@ Push to `main`. In the repo: Settings > Pages > Source: **GitHub Actions**. The 
 
 ## Support button
 Number is in `SUPPORT` in `js/config.js` (WhatsApp, international format).
+
+## Alerts and notifications (v3)
+
+- Bell icon in the top bar opens `#/alerts`: announcements (from the Apps Script "Announcements" sheet), new files since your last visit grouped by subject, and deadline reminders.
+- New-file detection compares file IDs with a baseline kept in your browser. The first visit sets the baseline, so no badge appears at first.
+- Reminders are stored only on your device (localStorage).
+- Device notifications use the browser Notification API. They fire only while the app is open or installed as a PWA. True background push needs a server and is not possible on a static site.
+
+## Study assistant (`#/ask`)
+
+- Without setup: the page searches the library for related files and gives ChatGPT and Gemini links with the question prefilled. No key, no cost.
+- With AI enabled: questions go to the Apps Script API (`action=ask`), which calls Gemini. The key never sits in the site code.
+
+To enable it:
+1. Deploy `google-apps-script/Code.gs` as a web app (Execute as: me, Access: anyone) and put the `/exec` URL in `js/config.js` as `API_URL`.
+2. Get a free key at https://aistudio.google.com and add it in Apps Script, Project Settings, Script properties, as `GEMINI_API_KEY`.
+3. Optional properties: `GEMINI_MODEL` (default `gemini-3.6-flash`), `ASK_DAILY_LIMIT` (default 150 questions per day).
+4. Redeploy a new version.
+
+Notes: on the free tier Google may use prompts to improve its products, so do not send private data. The assistant answers from general knowledge, not from the PDFs. Model names change, so check the free tier list in AI Studio.

@@ -4,7 +4,7 @@
    Library API: never cached here (the app keeps its own 10-minute copy).
    ========================================================================== */
 
-var VERSION = "fcaihub-v2";
+var VERSION = "fcaihub-v3";
 var SHELL = [
   "./",
   "./index.html",
@@ -73,6 +73,19 @@ self.addEventListener("fetch", function (event) {
         return res;
       }).catch(function () { return cached; });
       return cached || network;
+    })
+  );
+});
+
+
+self.addEventListener("notificationclick", function (event) {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
+      for (var i = 0; i < list.length; i++) {
+        if ("focus" in list[i]) { list[i].navigate("./#/alerts").catch(function () {}); return list[i].focus(); }
+      }
+      return self.clients.openWindow("./#/alerts");
     })
   );
 });
