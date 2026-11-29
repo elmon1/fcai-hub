@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>9 (بونص) — الحرارة الكامنة لانصهار الثلج (Latent Heat of Fusion of Ice) | تجارب معمل فيزياء 1 — FCAI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#0b1020;color:#e8ecf6;font-family:'Cairo',system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.9;padding:0 16px 48px}
+a{color:#7dd3fc}
+a:hover{color:#bae6fd}
+.wrap{max-width:820px;margin:0 auto}
+.topbar{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 8px}
+.topbar a{display:inline-block;background:#16213a;border:1px solid #2a3a5f;color:#e8ecf6;text-decoration:none;padding:6px 14px;border-radius:999px;font-size:14px}
+.topbar a:hover{border-color:#7dd3fc}
+h1{font-size:28px;line-height:1.4;margin:14px 0 6px}
+h2{font-size:21px;margin:26px 0 6px;padding-bottom:4px;border-bottom:1px solid #22304f}
+h3{font-size:18px;margin:20px 0 4px}
+p{margin:8px 0}
+ul,ol{margin:8px 0;padding-inline-start:24px}
+li{margin:4px 0}
+code{background:#16213a;padding:1px 6px;border-radius:6px;font-size:15px;direction:ltr;unicode-bidi:embed}
+pre{background:#101a30;border:1px solid #22304f;border-radius:10px;padding:14px;overflow-x:auto;direction:ltr;text-align:left}
+pre code{background:none;padding:0}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:15px}
+th,td{border:1px solid #2a3a5f;padding:6px 10px;text-align:right}
+th{background:#16213a}
+img{max-width:100%;height:auto;background:#fff;border-radius:12px;padding:10px;display:block;margin:14px auto}
+blockquote{background:#101a30;border-inline-start:4px solid #7dd3fc;margin:12px 0;padding:10px 14px;border-radius:8px}
+hr{border:none;border-top:1px solid #22304f;margin:24px 0}
+.note{background:#16213a;border:1px solid #2a3a5f;border-radius:10px;padding:12px 16px;margin:16px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="topbar"><a href="../index.html">← كل التجارب</a><a href="https://elmon1.github.io/fcai-hub/">FCAI Hub 🏠</a></div>
+<h1>9 (بونص) — الحرارة الكامنة لانصهار الثلج (Latent Heat of Fusion of Ice)</h1>
+<blockquote>
+<p>⚠️ دي تجربة تاسعة <strong>مش</strong> موجودة في ملف الـ 8 تجارب الأساسي
+(<code>تجارب معمل الفيزياء.pdf</code>)، لكنها موجودة في ملف
+<code>Experiemnts1.pdf</code> في الدرايف. حطيناها هنا عشان تكمل المجموعة.</p>
+</blockquote>
+<h2>الهدف</h2>
+<ul>
+<li>تعيين الحرارة الكامنة لانصهار الثلج <code>Lf</code>.</li>
+<li>استخدام المسعر (طريقة الخلط) لقياس انتقال الحرارة.</li>
+<li>تطبيق مبدأ حفظ الطاقة.</li>
+</ul>
+<h2>القانون</h2>
+<p>الحرارة اللازمة لصهر كتلة <code>m</code> من الثلج عند 0°C من غير تغير
+في درجة الحرارة:</p>
+<pre><code>Q = m · Lf
+</code></pre>
+<p>ومعادلة اتزان الطاقة (الحرارة المفقودة من الميه والمسعر =
+الحرارة المكتسبة لصهر الثلج وتسخين الميه الناتجة):</p>
+<pre><code>mw·cw·(Ti − Tf) + mc·Cc·(Ti − Tf) = mice·Lf + mice·cw·(Tf − Tice)
+</code></pre>
+<pre><code>Lf = [ mw·cw·(Ti − Tf) + mc·Cc·(Ti − Tf) − mice·cw·(Tf − Tice) ] / mice
+</code></pre>
+<p><code>cw ≈ 4.18 J/g·°C</code> (الميه)، والقيمة القياسية <code>Lf = 334 kJ/kg</code>
+(= 80 cal/g).</p>
+<h2>الأدوات</h2>
+<ol>
+<li>مسعر معزول</li>
+<li>ترمومتر (دقة ±0.5°C أو أحسن)</li>
+<li>ميزان</li>
+<li>مقلّب</li>
+<li>ثلج (جاف، عند 0°C تقريباً)</li>
+<li>ميه دافية بدرجة حرارة معروفة</li>
+</ol>
+<h2>خطوات العمل</h2>
+<ol>
+<li>اوزن المسعر الفاضي <code>mc</code>، وحط فيه كتلة معروفة من الميه الدافية،
+   واوزنها <code>mwater</code>، وسجّل درجة حرارتها الابتدائية <code>Ti</code>.</li>
+<li>نشّف الثلج (عشان تشيل الميه اللي على سطحه)، واوزن كتلته <code>mice</code>.</li>
+<li>حط الثلج في الميه الدافية جوه المسعر وقلّب بلطف لحد ما يسيح
+   كله ويتجانس الخليط.</li>
+<li>استنى لحد ما درجة الحرارة تثبت وسجّل درجة حرارة الاتزان <code>Tf</code>.</li>
+<li>عوّض في معادلة الاتزان واحسب <code>Lf</code> لكل محاولة، وخد المتوسط،
+   وقارن بالقيمة القياسية.</li>
+</ol>
+<h2>جدول القراءات</h2>
+<table>
+<thead>
+<tr>
+<th>المحاولة</th>
+<th>كتلة الميه (g)</th>
+<th>كتلة المسعر (g)</th>
+<th>Ti (°C)</th>
+<th>كتلة الثلج (g)</th>
+<th>Tf (°C)</th>
+<th>Lf (cal/g)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>2</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h2>جرّبها أونلاين</h2>
+<p>PhET — Energy Forms and Changes:
+https://phet.colorado.edu/en/simulation/energy-forms-and-changes</p>
+<div class="topbar"><a href="../index.html">← كل التجارب</a><a href="https://elmon1.github.io/fcai-hub/">FCAI Hub 🏠</a></div>
+</div>
+</body>
+</html>

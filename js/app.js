@@ -1169,6 +1169,12 @@
       '<a class="btn btn--sm" style="margin-inline-start:auto" href="' + esc(driveFolderUrl(node.id)) +
         '" target="_blank" rel="noopener">' + esc(t("open_drive")) + icon("external") + "</a></div>";
 
+    if (node.id === "1ykeP52ZKYhF7wgx1eUjxJKbI-JL684XP" || node.id === "1WWR_9WxFFb83hj7V06sHn7WpTegyf5ub") {
+      html += '<a href="physics-1-lab/index.html" style="display:block;text-decoration:none;margin:14px 0;padding:14px 16px;border:1px solid #2a3a5f;border-radius:12px;background:#16213a;color:inherit">' +
+        '<span style="display:block;font-weight:700;font-size:17px">🧪 صفحات تجارب المعمل</span>' +
+        '<span style="display:block;font-size:14px;opacity:.85">شرح كل تجربة وخطواتها والرسم التخيلي والمحاكاة — الـ 8 تجارب (4 ميكانيكا + 4 حرارة)</span></a>';
+    }
+
     html += toolbar(files.length);
 
     if (!children.length) {
