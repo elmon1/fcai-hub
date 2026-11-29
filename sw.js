@@ -4,7 +4,7 @@
    Library API: never cached here (the app keeps its own 10-minute copy).
    ========================================================================== */
 
-var VERSION = "fcaihub-v7";
+var VERSION = "fcaihub-v8";
 var SHELL = [
   "./",
   "./index.html",
@@ -15,6 +15,8 @@ var SHELL = [
   "./js/gpa.js",
   "./js/gpa-view.js",
   "./js/app.js",
+  "./js/pwa.js",
+  "./offline.html",
   "./js/explain.js",
   "./data/explain.js",
   "./manifest.json",
@@ -59,7 +61,7 @@ self.addEventListener("fetch", function (event) {
   if (req.mode === "navigate") {
     event.respondWith(
       fetch(req).catch(function () {
-        return caches.match("./index.html").then(function (hit) { return hit || caches.match("./"); });
+        return caches.match("./index.html").then(function (hit) { return hit || caches.match("./offline.html"); });
       })
     );
     return;

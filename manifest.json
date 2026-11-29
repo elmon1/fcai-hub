@@ -2,24 +2,89 @@
   "name": "FCAI Hub — مكتبة المواد الدراسية",
   "short_name": "FCAI Hub",
   "description": "محاضرات، سكاشن، ملخصات، بنوك أسئلة، ميدات وفاينلات لكلية الحاسبات والمعلومات — محدَّثة من Google Drive.",
-  "id": "/fcai-hub/",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui", "browser"],
+  "display_override": [
+    "standalone",
+    "minimal-ui",
+    "browser"
+  ],
   "orientation": "any",
   "background_color": "#070a12",
   "theme_color": "#0b1020",
   "lang": "ar",
   "dir": "rtl",
-  "categories": ["education", "productivity"],
+  "categories": [
+    "education",
+    "productivity"
+  ],
   "icons": [
-    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ],
   "shortcuts": [
-    { "name": "حاسبة GPA", "short_name": "GPA", "url": "./#/gpa" },
-    { "name": "المحفوظات", "short_name": "Saved", "url": "./#/saved" }
-  ]
+    {
+      "name": "الإعلانات",
+      "short_name": "التنبيهات",
+      "url": "./#/alerts",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "اسأل المساعد",
+      "short_name": "المساعد",
+      "url": "./#/ask",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "حاسبة GPA",
+      "short_name": "GPA",
+      "url": "./#/gpa",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "المحفوظات",
+      "short_name": "المحفوظات",
+      "url": "./#/saved",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ],
+  "prefer_related_applications": false
 }
