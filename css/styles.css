@@ -1147,3 +1147,18 @@ a.subject { text-decoration: none; color: inherit; display: flex; flex-direction
 .vid--search .vid__play { background: var(--surface-solid); color: var(--muted); border: 1px solid var(--stroke); }
 .crumbs a { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); text-decoration: none; }
 .crumbs svg, .explain__title svg { width: 1.1em; height: 1.1em; }
+
+/* ---- PWA install / update bars ---- */
+.pwa-bar {
+  position: fixed; z-index: 60; inset-inline: 12px; bottom: calc(86px + env(safe-area-inset-bottom));
+  max-width: 460px; margin-inline: auto; display: flex; align-items: center; gap: 12px;
+  padding: 10px 14px; border-radius: 16px; background: var(--surface-solid); color: var(--text);
+  border: 1px solid var(--accent); box-shadow: 0 10px 30px rgba(0,0,0,.35); font-size: 14px;
+}
+.pwa-bar__t { flex: 1; line-height: 1.5; }
+.pwa-x { background: none; border: 0; color: var(--text); font-size: 22px; line-height: 1; cursor: pointer; padding: 0 4px; opacity: .7; }
+@media (min-width: 760px) { .pwa-bar { bottom: 24px; } }
+.is-standalone .topbar { padding-top: env(safe-area-inset-top); }
+html { -webkit-tap-highlight-color: transparent; }
+body { overscroll-behavior-y: none; }
+@media print { .pwa-bar, .bottomnav { display: none !important; } }
