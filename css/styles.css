@@ -1162,3 +1162,20 @@ a.subject { text-decoration: none; color: inherit; display: flex; flex-direction
 html { -webkit-tap-highlight-color: transparent; }
 body { overscroll-behavior-y: none; }
 @media print { .pwa-bar, .bottomnav { display: none !important; } }
+
+/* ---- GPA table as cards on phones ---- */
+@media (max-width: 640px) {
+  .gpa-table { min-width: 0; }
+  .gpa-table thead { display: none; }
+  .gpa-table, .gpa-table tbody { display: block; }
+  .gpa-table tr {
+    display: grid; grid-template-columns: 64px 1fr 56px 36px; gap: 8px; align-items: center;
+    padding: 10px 0; border-bottom: 1px solid var(--stroke);
+  }
+  .gpa-table tr:last-child { border-bottom: 0; }
+  .gpa-table td { display: block; padding: 0; border: 0; width: auto !important; min-width: 0; }
+  .gpa-table td:first-child { grid-column: 1 / -1; }
+  .gpa-table .col-grade select { min-width: 0; width: 100%; }
+}
+.about-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--stroke); }
+.about-row:last-child { border-bottom: 0; }
