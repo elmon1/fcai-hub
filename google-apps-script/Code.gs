@@ -2,7 +2,7 @@
  * FCAI Hub - Google Apps Script API (Code.gs)
  *
  * Reads your Drive library folder tree and (optionally) a Google Sheet with
- * two tabs: "Announcements" and "Exam_Scope". Returns JSON.
+ * one tab: "Announcements". Returns JSON.
  *
  * SETUP: see README.md. Set ROOT_FOLDER_ID and (optionally) SHEET_ID below,
  * then Deploy > New deployment > Web app > Execute as: Me, Who has access: Anyone.
@@ -17,6 +17,17 @@
 
 var ROOT_FOLDER_ID = '1iB38NCmGexQ_voAZ_6uP4q6OEQpwafbO';
 var SHEET_ID = ''; // optional: id of the CMS spreadsheet
+// Only these subject folders are returned (same list as js/config.js).
+var SUBJECT_IDS = [
+  '1oSKUVZhqU6_BU-EzRUvB55MQQN2c5xVX', // Math 1
+  '1ykeP52ZKYhF7wgx1eUjxJKbI-JL684XP', // Physics 1
+  '104Zz35VCtfEcquQk0LiHQbIIiNoMhUkI', // Electronics
+  '14LAVMy7WDDCdhun8EHibPWvV5lC_nMUz', // IT Fundamentals
+  '1nNMCtGoLMrd2AIE-UdiRmRr5CfWyR9Gx', // Personal Communication
+  '1XS4wT7uH1kIQtpgPZXUbV-JmDdDWQwYv', // English 1
+  '1ePddvP17buJgmlbYw-cMOlouOq0VD2kQ', // Scientific Thinking
+  '14EciXta82trD6CgXCPez-2_0Zr4Ld_ek'  // Islamic & General Culture
+];
 var CACHE_SECONDS = 300; // server-side cache, 5 minutes
 var MAX_DEPTH = 6;
 
@@ -47,7 +58,9 @@ function getTree_(force) {
     if (hit) return JSON.parse(hit);
   }
   var root = DriveApp.getFolderById(ROOT_FOLDER_ID);
-  var tree = walk_(root, 0);
+  var tree = { id: root.getId(), name: root.getName(), type: 'folder',
+               updated: root.getLastUpdated().toISOString(), children: [] };
+  SUBJECT_IDS.forEach(function (id) { tree.children.push(walk_(DriveApp.getFolderById(id), 1)); });
   cachePut_(cache, 'tree', JSON.stringify(tree));
   return tree;
 }
@@ -73,11 +86,10 @@ function walk_(folder, depth) {
 }
 
 function getSheet_() {
-  if (!SHEET_ID) return { announcements: [], examScope: [] };
+  if (!SHEET_ID) return { announcements: [] };
   var ss = SpreadsheetApp.openById(SHEET_ID);
   return {
-    announcements: rows_(ss.getSheetByName('Announcements')),
-    examScope: rows_(ss.getSheetByName('Exam_Scope'))
+    announcements: rows_(ss.getSheetByName('Announcements'))
   };
 }
 
