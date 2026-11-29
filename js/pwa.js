@@ -43,6 +43,10 @@
     };
   }
 
+  window.PWA = {
+    canInstall: function () { return !!deferred; },
+    install: function () { var p = deferred; deferred = null; if (p) { p.prompt(); } }
+  };
   window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferred = e; setTimeout(showInstall, 4000); });
   window.addEventListener("appinstalled", function () { var el = document.getElementById("pwa-install"); if (el) el.remove(); deferred = null; });
   if (isIOS) window.addEventListener("load", function () { setTimeout(showInstall, 6000); });

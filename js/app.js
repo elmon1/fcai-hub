@@ -366,7 +366,7 @@
         "</div></nav>" +
         (supportUrl() ? '<a class="support" href="' + esc(supportUrl()) + '" target="_blank" rel="noopener" aria-label="' + esc(t("support")) + '">' +
           icon("chat") + "<span>" + esc(t("support")) + "</span></a>" : "") +
-        '<footer class="footer"><span>' + esc(t("footer_note")) + "</span>" +
+        '<footer class="footer"><a class="footer__link" href="#/about" data-act="nav" data-href="#/about">' + esc(L('عن التطبيق', 'About')) + '</a><span>' + esc(t("footer_note")) + "</span>" +
           (supportUrl() ? '<a class="footer__link" href="' + esc(supportUrl()) + '" target="_blank" rel="noopener">' + esc(t("support_hint")) +
             ' <bdi dir="ltr">' + esc((CFG.SUPPORT || {}).display || "") + "</bdi></a>" : "") +
           "<span>" + esc(t("footer_sync")) + ": " + esc(state.updated ? relTime(state.updated) : "—") + "</span></footer>" +
@@ -408,6 +408,7 @@
     if (parts[0] === "saved") return { name: "saved" };
     if (parts[0] === "alerts") return { name: "alerts" };
     if (parts[0] === "ask") return { name: "ask" };
+    if (parts[0] === "about") return { name: "about" };
     if (parts[0] === "explain") return { name: "explain", idx: parts[1] === undefined ? -1 : parseInt(parts[1], 10) };
     if (parts[0] === "search") return { name: "search", q: decodeURIComponent(parts.slice(1).join("/")) };
     return { name: "home" };
@@ -935,6 +936,7 @@
     else if (r.name === "saved") html = savedView();
     else if (r.name === "alerts") html = alertsView();
     else if (r.name === "ask") html = askView();
+    else if (r.name === "about") html = window.AboutView ? window.AboutView.render() : "";
     else if (r.name === "explain") html = !window.ExplainView ? "" : (r.idx >= 0 ? window.ExplainView.subject(state.lang, esc, icon, r.idx) : window.ExplainView.home(state.lang, esc, icon));
     else if (r.name === "search") html = searchView(r.q);
     else if (r.name === "gpa") html = window.GPAView ? window.GPAView.render(state.lang, t, esc) : "";
