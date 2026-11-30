@@ -17,7 +17,8 @@ window.GPA = (function () {
   }
 
   function defaults(lang) {
-    return (window.APP_CONFIG.SUBJECTS || []).map(function (s) {
+    /* Zero-credit subjects are not counted in hours, so they stay out. */
+    return (window.APP_CONFIG.SUBJECTS || []).filter(function (s) { return Number(s.credits) > 0; }).map(function (s) {
       return {
         name: lang === "en" ? (s.en || s.ar) : (s.ar || s.en),
         credits: Number(s.credits || 3),

@@ -58,7 +58,9 @@ window.APP_CONFIG = {
   ],
 
   /* 9) Subjects shown on the site (in this order) and their credit hours.
-        Only these folders from the Drive root are displayed. Total: 18 hours. */
+        Only these folders from the Drive root are displayed. Total: 18 hours.
+        The last four carry 0 credits: they are shown and searchable but are
+        NOT counted in the 18 hours and stay out of the GPA calculator. */
   SUBJECTS: [
     { id: "1oSKUVZhqU6_BU-EzRUvB55MQQN2c5xVX", ar: "ماث 1",                        en: "Math 1",                    credits: 3 },
     { id: "1ykeP52ZKYhF7wgx1eUjxJKbI-JL684XP", ar: "فيزياء 1",                     en: "Physics 1",                 credits: 3 },
@@ -67,7 +69,11 @@ window.APP_CONFIG = {
     { id: "1nNMCtGoLMrd2AIE-UdiRmRr5CfWyR9Gx", ar: "التواصل الشخصي",               en: "Personal Communication",    credits: 2 },
     { id: "1XS4wT7uH1kIQtpgPZXUbV-JmDdDWQwYv", ar: "لغة إنجليزية 1",               en: "English 1",                 credits: 2 },
     { id: "1ePddvP17buJgmlbYw-cMOlouOq0VD2kQ", ar: "التفكير العلمي",               en: "Scientific Thinking",       credits: 1 },
-    { id: "14EciXta82trD6CgXCPez-2_0Zr4Ld_ek", ar: "ثقافة إسلامية وعامة",          en: "Islamic & General Culture", credits: 1 }
+    { id: "14EciXta82trD6CgXCPez-2_0Zr4Ld_ek", ar: "ثقافة إسلامية وعامة",          en: "Islamic & General Culture", credits: 1 },
+    { id: "1gcN6mAw5eOzr-O9CAk7My1x8VtK7PxZa", ar: "ماث زيرو",                        en: "Math 0",                    credits: 0 },
+    { id: "1NGWhmfrWt3-vKZgtBuqlRy8mYUS9Rmo_", ar: "سلوكيات الهيئات",                 en: "Organizational Behavior",   credits: 0 },
+    { id: "18XOJV9AhBHS5BRneHM1mkFBK8rHqJnXg", ar: "الرسم باليد",                     en: "Freehand Drawing",          credits: 0 },
+    { id: "1BgVGtwHI6NErZ_4FVoSLUdbqd1T24lbX", ar: "قضايا مجتمعية",                   en: "Community Issues",          credits: 0 }
   ],
 
   /* Category folders shown as filter chips on the home page. */

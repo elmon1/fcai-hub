@@ -1198,7 +1198,7 @@
     var shown = conf ? (state.lang === "ar" ? conf.ar : conf.en) : node.name;
     return '<button class="subject" data-act="nav" data-href="#/f/' + esc(node.id) + '">' +
       '<span class="subject__top"><span class="subject__icon">' + icon("folder") + "</span>" +
-        (conf ? '<span class="subject__hours">' + esc(hoursLabel(conf.credits)) + "</span>" : "") + "</span>" +
+        (conf && Number(conf.credits) > 0 ? '<span class="subject__hours">' + esc(hoursLabel(conf.credits)) + "</span>" : "") + "</span>" +
       '<span class="subject__name">' + esc(shown) + "</span>" +
       '<span class="subject__meta"><span>' + count + " " + esc(t("folder_files")) + "</span>" +
         ((node.children || []).length ? "<span>· " + (node.children || []).length + " " + esc(t("folder_folders")) + "</span>" : "") +

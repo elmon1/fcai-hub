@@ -27,7 +27,11 @@ var SUBJECT_IDS = [
   '1nNMCtGoLMrd2AIE-UdiRmRr5CfWyR9Gx', // Personal Communication
   '1XS4wT7uH1kIQtpgPZXUbV-JmDdDWQwYv', // English 1
   '1ePddvP17buJgmlbYw-cMOlouOq0VD2kQ', // Scientific Thinking
-  '14EciXta82trD6CgXCPez-2_0Zr4Ld_ek'  // Islamic & General Culture
+  '14EciXta82trD6CgXCPez-2_0Zr4Ld_ek', // Islamic & General Culture
+  '1gcN6mAw5eOzr-O9CAk7My1x8VtK7PxZa', // Math 0 (0 credits)
+  '1NGWhmfrWt3-vKZgtBuqlRy8mYUS9Rmo_', // Organizational Behavior (0 credits)
+  '18XOJV9AhBHS5BRneHM1mkFBK8rHqJnXg', // Freehand Drawing (0 credits)
+  '1BgVGtwHI6NErZ_4FVoSLUdbqd1T24lbX'  // Community Issues (0 credits)
 ];
 var CACHE_SECONDS = 300; // server-side cache, 5 minutes
 var MAX_DEPTH = 6;
