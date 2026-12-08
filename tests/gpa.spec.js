@@ -6,7 +6,7 @@ const { gotoApp, collectPageErrors } = require('./helpers');
 test.describe('GPA calculator', () => {
   test('renders 8 rows and computes the GPA from the grades', async ({ page }) => {
     const errors = collectPageErrors(page);
-    await gotoApp(page, '#/gpa');
+    await gotoApp(page, '#/gpa', '.gpa-table');
 
     await expect(page.locator('.section__title').first()).toHaveText('حاسبة المعدل التراكمي');
     const rows = page.locator('.gpa-table tbody tr');
@@ -27,7 +27,7 @@ test.describe('GPA calculator', () => {
   });
 
   test('persists the GPA after reload (localStorage)', async ({ page }) => {
-    await gotoApp(page, '#/gpa');
+    await gotoApp(page, '#/gpa', '.gpa-table');
     await page.locator('select[data-field="grade"]').first().selectOption('A');
     await expect(page.locator('#gpaSem')).toHaveText('4.00');
 
