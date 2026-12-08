@@ -4,7 +4,7 @@ const { gotoApp, collectPageErrors } = require('./helpers');
 test.describe('search', () => {
   test('finds results for a real subject', async ({ page }) => {
     const errors = collectPageErrors(page);
-    await gotoApp(page, '#/search/ماث');
+    await gotoApp(page, '#/search/ماث', '.section__title');
 
     await expect(page.locator('.section__title').first()).toContainText('ماث');
     // The hint shows the result count, e.g. "123 نتيجة".
@@ -15,7 +15,7 @@ test.describe('search', () => {
   });
 
   test('shows the empty state for a nonsense query', async ({ page }) => {
-    await gotoApp(page, '#/search/zzzqqqxxyy');
+    await gotoApp(page, '#/search/zzzqqqxxyy', '.section__title');
     await expect(page.locator('.empty__title').first()).toBeVisible();
   });
 });
