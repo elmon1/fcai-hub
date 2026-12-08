@@ -57,3 +57,15 @@ To enable it:
 4. Redeploy a new version.
 
 Notes: on the free tier Google may use prompts to improve its products, so do not send private data. The assistant answers from general knowledge, not from the PDFs. Model names change, so check the free tier list in AI Studio.
+
+## Tests (Playwright)
+
+End-to-end tests live in `tests/` (see `tests/README.md`). They run against a local static server by default, so a pull request tests its own code:
+
+```bash
+npm install
+npx playwright install chromium
+npm test
+```
+
+`.github/workflows/playwright.yml` runs the same suite on pull requests and pushes to `main`. Tests block the live Apps Script API and exercise the bundled `data/library.json` snapshot, so they do not depend on Google's service.
