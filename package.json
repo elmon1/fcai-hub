@@ -1,0 +1,1 @@
+{"description":"FCAI Hub — student materials site for FCAI first year (static site, no build). Playwright tests are dev-only and are never shipped to users.","devDependencies":{"@playwright/test":"^1.65.2"},"name":"fcai-hub","private":true,"scripts":{"test":"playwright test","test:report":"playwright show-report","test:ui":"playwright test --ui"},"version":"1.0.0"}
