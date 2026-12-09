@@ -1,71 +1,125 @@
-# FCAI Hub
+# FCAI Hub — rebuild v2 (phase 2 complete)
 
-Student materials site for FCAI (first year, software engineering). Your Google Drive library is the source. Static frontend (no build), Arabic/English, dark/light, PWA, GPA calculator, saved files, WhatsApp support button.
+A from-scratch rebuild of the FCAI Hub study-materials site: vanilla
+HTML/CSS/JS, ES modules, no build step, no framework. See
+`../docs/REBUILD_BLUEPRINT.md` for the plan and
+`../docs/FEATURE-INVENTORY.md` for what the old site does (nothing was
+silently dropped).
 
-Subjects (18 credit hours): Math 1 (3), Physics 1 (3), Electronics (3), IT Fundamentals (3), Personal Communication (2), English 1 (2), Scientific Thinking (1), Islamic & General Culture (1).
+## What works here (everything interactive is real)
 
-## How it works
-- `data/library.json` is a snapshot of the Drive library. The site works from it with no setup.
-- To make the site follow Drive automatically, deploy `google-apps-script/Code.gs` and paste its URL in `js/config.js` (`API_URL`). The browser keeps a copy for 10 minutes; the sync button forces a refresh.
-- File links open the real Drive file. The library folder is shared "anyone with the link: viewer", so students need no access request.
+All 11 routes, on the real `data/library.json` snapshot (12 subjects,
+784 files):
 
-## 1. Drive folder layout
+- **Home** (`#/`): hero, stats, announcements, category chips, subject
+  cards (open the folder view), recents (last 8 opened files).
+- **Browse** (`#/browse`): all 12 subjects.
+- **Folder** (`#/f/:id`): sub-folders + files, sort (name/date/size/type),
+  filter chips, grid/list layout. Physics 1 / lab folders show the lab
+  banner (9 experiments).
+- **Category** (`#/c/:key`): one Drive category across all subjects,
+  grouped by subject.
+- **Search** (`#/search/:q`): Arabic-normalized search, sorted by name,
+  capped at 200 results; rows open on Drive / download / star.
+- **GPA** (`#/gpa`): 8 credit subjects (18 hours), semester + cumulative
+  GPA, target/required GPA, add/edit/reset rows, persisted in
+  `fcaihub:gpa:v2` (same key as the old app).
+- **Saved** (`#/saved`): starred files, newest first.
+- **Alerts** (`#/alerts`): device notifications (Notification API only —
+  no background push, the UI says so), new files since the last visit,
+  local deadline reminders (add / check / delete).
+- **Ask** (`#/ask`): study assistant. With the API configured it asks
+  Gemini via Apps Script (daily limit 150); without it, it scores library
+  file names against the question and shows the closest files + ChatGPT /
+  Gemini links. Answers render as escaped text + bold, with KaTeX for math.
+- **Explain** (`#/explain`, `#/explain/:idx`): 8 subjects, 50 chapters,
+  161 YouTube videos from `data/explain.js`, split by chapter and part.
+- **About** (`#/about`): install prompt, language, theme, sync, clear
+  cache (cache only — stars, reminders and GPA stay), WhatsApp support.
+- **Physics lab** (`physics-1-lab/`): 9 experiment pages, content
+  unchanged, recolored to the warm identity. The lab index's "8 تجارب"
+  text is correct as-is — it describes the source PDF, which has 8.
+- **PWA**: manifest (warm colors), service worker `fcaihub-v14` with a
+  **generated** shell list (`npm run gen-sw`), offline page, 404 SPA
+  redirect, install/update prompts.
+- **Theme**: system → light → dark, persisted, follows the OS in system
+  mode. **Language**: Arabic ⇄ English, flips `lang`/`dir` and the font.
+- **Footer**: names **جامعة أسيوط / Assiut University** (the old site
+  wrongly said Cairo University — that is the #1 bug this rebuild fixes).
+
+## Data layer
+
+`js/api.js`: fresh localStorage cache (10 min) → live Apps Script API
+(fetch 25 s, then **JSONP fallback** — Apps Script sometimes answers
+without CORS headers) → stale cache → bundled snapshot
+`data/library.json`. `API_URL` is **empty in this repo on purpose** (see
+Deploy below); with it empty the site reads the bundled snapshot.
+
+localStorage keys are the old app's `fcaihub:*` keys, so existing users
+keep their stars, recents, GPA, reminders and chat on cutover.
+
+## Deploy
+
+1. Copy this directory to the repo root (it **is** the site — no build).
+2. **Set the live API URL**: in `js/config.js`, set `API_URL` to the
+   Apps Script `/exec` URL. Never commit the live URL to any other file,
+   and never paste it into docs, tests, or logs.
+3. Push to `main` — GitHub Pages deploys via `.github/workflows/pages.yml`.
+4. After adding or removing files, run `npm run gen-sw` so the service
+   worker's shell list stays accurate, and commit the regenerated `sw.js`.
+
+## Run it locally
+
+```bash
+# From this directory (src/):
+python3 -m http.server 4173
+# then open http://127.0.0.1:4173/
 ```
-FCAI (root)            <- ROOT_FOLDER_ID
-  Subject              <- one folder per subject (listed in js/config.js SUBJECTS)
-    Category           <- شرح ومحاضرات / ملخصات وشيتات / بنوك وأسئلة / ميدات سنين سابقة / فاينلات سنين سابقة / كتاب الجامعة
-      (optional) Doctor folder
-        files
-```
-To add a subject: put its folder in Drive, then add its id, names and hours to `SUBJECTS` in `js/config.js` and to `SUBJECT_IDS` in `Code.gs`.
 
-## 2. Announcements (optional Google Sheet)
-One tab named `Announcements`, first row = headers (lowercase): `date, title, body, type, pinned, link`
-(type: info / warning / exam / success; pinned: TRUE/FALSE). Put the sheet id in `SHEET_ID` in `Code.gs`.
-
-## 3. Deploy the API (Code.gs)
-1. Go to script.google.com, New project, paste `google-apps-script/Code.gs`.
-2. Check `ROOT_FOLDER_ID` and `SUBJECT_IDS`.
-3. Deploy > New deployment > Web app. Execute as: **Me**. Who has access: **Anyone**.
-4. Authorize, copy the `/exec` URL.
-
-## 4. Connect the site
-Paste the URL in `js/config.js` as `API_URL`, commit, push.
-
-## 5. GitHub Pages
-Push to `main`. In the repo: Settings > Pages > Source: **GitHub Actions**. The included workflow deploys on every push.
-
-## Support button
-Number is in `SUPPORT` in `js/config.js` (WhatsApp, international format).
-
-## Alerts and notifications (v3)
-
-- Bell icon in the top bar opens `#/alerts`: announcements (from the Apps Script "Announcements" sheet), new files since your last visit grouped by subject, and deadline reminders.
-- New-file detection compares file IDs with a baseline kept in your browser. The first visit sets the baseline, so no badge appears at first.
-- Reminders are stored only on your device (localStorage).
-- Device notifications use the browser Notification API. They fire only while the app is open or installed as a PWA. True background push needs a server and is not possible on a static site.
-
-## Study assistant (`#/ask`)
-
-- Without setup: the page searches the library for related files and gives ChatGPT and Gemini links with the question prefilled. No key, no cost.
-- With AI enabled: questions go to the Apps Script API (`action=ask`), which calls Gemini. The key never sits in the site code.
-
-To enable it:
-1. (Done for the live site) Deploy `google-apps-script/Code.gs` as a web app (Execute as: me, Access: anyone) and put the `/exec` URL in `js/config.js` as `API_URL`.
-2. Get a free key at https://aistudio.google.com and add it in Apps Script, Project Settings, Script properties, as `GEMINI_API_KEY`.
-3. Optional properties: `GEMINI_MODEL` (default `gemini-3.6-flash`), `ASK_DAILY_LIMIT` (default 150 questions per day).
-4. Redeploy a new version.
-
-Notes: on the free tier Google may use prompts to improve its products, so do not send private data. The assistant answers from general knowledge, not from the PDFs. Model names change, so check the free tier list in AI Studio.
-
-## Tests (Playwright)
-
-End-to-end tests live in `tests/` (see `tests/README.md`). They run against a local static server by default, so a pull request tests its own code:
+## Run the tests
 
 ```bash
 npm install
-npx playwright install chromium
-npm test
+npx playwright install chromium   # first time only (needs a browser download)
+npm test                          # desktop 1440px + mobile 390px
+node scripts/runtime-smoke.mjs    # no browser needed: 41 logic assertions
+npm run gen-sw -- --check         # CI: fail if sw.js is stale
 ```
 
-`.github/workflows/playwright.yml` runs the same suite on pull requests and pushes to `main`. Tests block the live Apps Script API and exercise the bundled `data/library.json` snapshot, so they do not depend on Google's service.
+52 Playwright tests (26 × 2 projects: home, search, GPA, lab, views).
+In this VM there is no local browser (the Playwright CDN is blocked), so
+only `npx playwright test --list` was verified locally; a real browser run
+is CI-only — never claim a local run passed.
+
+## Layout
+
+```
+index.html  offline.html  404.html  manifest.json  sw.js  LICENSE
+css/        tokens.css (warm library tokens)  main.css
+js/         main.js (boot + actions)  config.js  store.js  router.js
+            api.js  i18n.js  notify.js  pwa.js
+            lib/    index.js  format.js  icons.js  drive.js  gpa.js  alerts.js
+            views/  shell.js  home.js  search.js  browse.js  folder.js
+                    category.js  saved.js  gpa-view.js  alerts-view.js
+                    ask.js  explain.js  about.js  shared.js
+data/       library.json (real snapshot)  explain.js (ES module)
+physics-1-lab/  9 experiments + index + simulators
+google-apps-script/  Code.gs (unchanged from the old app)
+scripts/    gen-sw-shell.mjs  runtime-smoke.mjs
+tests/      helpers.js  home.spec.js  search.spec.js  gpa.spec.js
+            lab.spec.js  views.spec.js
+.github/workflows/  pages.yml  playwright.yml
+```
+
+## Still open (needs Mina's decision before the PR phase)
+
+- **Visual QA**: the new design has never been seen in a real browser —
+  needs a look at 375 / 430 / 768 / 1440 / 1920 px (and on Mina's phone)
+  before merging.
+- **Live API check**: `API_URL` is empty here, so the fetch → JSONP →
+  cache path against the real Apps Script has not been exercised from
+  this code. Verify once after deploy (or in a staging copy with the URL
+  set) that a sync actually hits the API.
+- **WhatsApp number in config**: `js/config.js` keeps the old support
+  number exactly as-is (it is not Mina's personal number). It is the only
+  place the number appears.
