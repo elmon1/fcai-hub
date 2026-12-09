@@ -1,0 +1,76 @@
+/* ==========================================================================
+   FCAI Hub (rebuild) — design tokens
+   Warm "library" identity: paper + ink, deep emerald + amber.
+   Distinct from the old Hub (blue/teal glass) and from the fcai-study
+   "Nile academy" look. Tokens only — no layout, no components here.
+   ========================================================================== */
+
+:root {
+  --font-ar: "Cairo", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-en: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font: var(--font-ar);
+
+  /* Light theme: warm paper */
+  --bg: #faf6ef;
+  --bg-soft: #f3ede1;
+  --surface: #ffffff;
+  --surface-2: #f6f1e7;
+  --stroke: #e7e0d3;
+  --stroke-strong: #d8cfba;
+  --text: #1c1917;
+  --muted: #78716c;
+  --brand: #0d7a5f;
+  --brand-strong: #0a5f4a;
+  --brand-soft: #e3f2ec;
+  --accent: #d97706;
+  --accent-soft: #fdf0d8;
+  --spine-1: #0d7a5f;
+  --spine-2: #d97706;
+  --spine-3: #b45309;
+  --danger: #dc2626;
+  --danger-soft: #fee2e2;
+  --ok: #15803d;
+  --warn: #b45309;
+  --shadow-sm: 0 1px 3px rgba(28, 25, 23, 0.08);
+  --shadow: 0 12px 32px rgba(28, 25, 23, 0.1);
+  --radius: 16px;
+  --radius-sm: 10px;
+  --radius-lg: 22px;
+  --header-h: 64px;
+  --max: 1120px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --motion-fast: 150ms;
+  --motion-med: 200ms;
+}
+
+html[lang="en"] { --font: var(--font-en); }
+
+html[data-theme="dark"] {
+  --bg: #121110;
+  --bg-soft: #1a1815;
+  --surface: #1c1a18;
+  --surface-2: #262220;
+  --stroke: #35302b;
+  --stroke-strong: #4a443d;
+  --text: #f5f0e8;
+  --muted: #a8a29a;
+  --brand: #34d399;
+  --brand-strong: #6ee7b7;
+  --brand-soft: #14332a;
+  --accent: #fbbf24;
+  --accent-soft: #3a2c10;
+  --spine-1: #34d399;
+  --spine-2: #fbbf24;
+  --spine-3: #f97316;
+  --danger: #f87171;
+  --danger-soft: #3f1d1d;
+  --ok: #4ade80;
+  --warn: #fbbf24;
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
