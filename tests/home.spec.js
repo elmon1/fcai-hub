@@ -50,6 +50,11 @@ test.describe("home page", () => {
     await page.getByTestId("subject-card").first().click();
     await expect(page).toHaveURL(/#\/f\//);
     await expect(page.getByTestId("folder-items")).toBeVisible();
+    // Subjects contain only sub-folders (no direct files), so the folder
+    // view lists folder rows; opening one shows its files.
+    await expect(page.getByTestId("folder-row").first()).toBeVisible();
+    await page.getByTestId("folder-row").first().click();
+    await expect(page).toHaveURL(/#\/f\//);
     await expect(page.getByTestId("file-row").first()).toBeVisible();
   });
 

@@ -235,8 +235,10 @@ const actions = {
   sync: () => doSync(true),
 
   toggleTheme: () => {
-    const cur = store.get().theme;
-    const next = cur === "system" ? "light" : cur === "light" ? "dark" : "system";
+    // Flip the *resolved* theme so every click visibly switches light <-> dark.
+    // (Cycling system -> light was a no-op when the system theme already
+    // resolved to light, so the first click did nothing.)
+    const next = resolvedTheme() === "light" ? "dark" : "light";
     store.set({ theme: next });
     writeJSON(KEYS.theme, next);
     applyTheme();
