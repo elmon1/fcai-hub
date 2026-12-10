@@ -24,7 +24,6 @@ export const STRINGS = {
     hello: "أهلاً",
     hero_title: "كل موادك في مكان واحد",
     hero_text: "محاضرات، سكاشن، ملخصات، بنوك أسئلة، ميدات وفاينلات — محدَّثة تلقائيًا من مكتبتك على Drive.",
-    chip_level: "الفرقة الأولى",
     chip_group: "جروب",
     chip_major: "هندسة البرمجيات",
 
@@ -222,7 +221,6 @@ export const STRINGS = {
     hello: "Hello",
     hero_title: "All your course material, one place",
     hero_text: "Lectures, sections, summaries, question banks, midterms and finals — synced automatically from your Drive library.",
-    chip_level: "First year",
     chip_group: "Group",
     chip_major: "Software Engineering",
 

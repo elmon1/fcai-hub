@@ -262,6 +262,7 @@ input, select { font: inherit; color: inherit; }
   border-top: 1px solid var(--stroke);
   padding-top: var(--space-4);
 }
+.stat { text-align: center; }
 .stat__num { font-size: 1.5rem; font-weight: 800; line-height: 1.2; }
 .stat__label { font-size: 0.8rem; color: var(--muted); }
 
@@ -731,6 +732,7 @@ a.file-row__name:hover { color: var(--brand); }
 @media (max-width: 760px) {
   .file-row__actions .chip { padding: 6px 8px; font-size: 0.8rem; }
   .gpa-table { display: block; overflow-x: auto; }
+  .gpa__name { min-width: 230px; }
   .ask-form { flex-wrap: wrap; bottom: 72px; }
   .ask-form select { flex: 1 1 100%; }
 }

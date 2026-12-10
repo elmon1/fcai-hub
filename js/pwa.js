@@ -66,8 +66,11 @@ export function setupPwa() {
         if (reg.waiting) reg.waiting.postMessage({ type: "SKIP_WAITING" });
       };
     }
+    // Only show the bar for a genuine update: an older worker must already
+    // be active. On a first install there is nothing to update from, and
+    // the bar must not cover content on first load.
     const apply = () => {
-      if (worker.state === "installed" && reg.waiting) {
+      if (worker.state === "installed" && reg.waiting && reg.active) {
         updateBar.classList.add("is-on");
       }
     };

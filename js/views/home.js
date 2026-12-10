@@ -46,7 +46,7 @@ function heroHtml(state) {
     <h1 class="hero__title" data-testid="hero-title"><span>${esc(t(lang, "hero_title"))}</span></h1>
     <p class="hero__text">${esc(t(lang, "hero_text"))}</p>
     <div class="hero__meta">
-      <span class="pill">${esc(t(lang, "chip_level"))}: ${esc(level)}</span>
+      <span class="pill">${esc(level)}</span>
       <span class="pill">${esc(t(lang, "chip_group"))} ${esc(student.group || "—")}</span>
       ${major ? `<span class="pill">${esc(major)}</span>` : ""}
       <span class="pill${state.offline ? " pill--warn" : ""}"><span class="dot"></span>${esc(state.updated ? relTime(lang, state.updated) : t(lang, "loading"))}</span>
