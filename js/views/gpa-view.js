@@ -25,13 +25,13 @@ export function renderGpa(state, data) {
   const rowsHtml = data.rows
     .map(
       (r, i) => `<tr>
-        <td><input class="gpa__name" type="text" value="${esc(r.name)}" data-action="gpa-name" data-idx="${i}" aria-label="${esc(t(lang, "gpa_subject"))}" /></td>
-        <td>${numInput(r.credits, "gpa-credits", i, t(lang, "gpa_credits"))}</td>
-        <td><select data-field="grade" data-action="gpa-grade" data-idx="${i}" aria-label="${esc(t(lang, "gpa_grade"))}">
+        <td data-label="${esc(t(lang, "gpa_subject"))}"><input class="gpa__name" type="text" value="${esc(r.name)}" data-action="gpa-name" data-idx="${i}" aria-label="${esc(t(lang, "gpa_subject"))}" /></td>
+        <td data-label="${esc(t(lang, "gpa_credits"))}">${numInput(r.credits, "gpa-credits", i, t(lang, "gpa_credits"))}</td>
+        <td data-label="${esc(t(lang, "gpa_grade"))}"><select data-field="grade" data-action="gpa-grade" data-idx="${i}" aria-label="${esc(t(lang, "gpa_grade"))}">
           <option value="">${esc(t(lang, "gpa_grade_none"))}</option>
           ${gradeOpts.map((g) => `<option value="${g.key}"${r.grade === g.key ? " selected" : ""}>${g.key}</option>`).join("")}
         </select></td>
-        <td class="gpa__pts">${r.grade ? (gradeOpts.find((g) => g.key === r.grade) || {}).points?.toFixed(1) ?? "—" : "—"}</td>
+        <td data-label="${esc(t(lang, "gpa_points"))}" class="gpa__pts">${r.grade ? (gradeOpts.find((g) => g.key === r.grade) || {}).points?.toFixed(1) ?? "—" : "—"}</td>
         <td><button class="icon-btn" data-action="gpa-del" data-idx="${i}" aria-label="✕">${icon("close")}</button></td>
       </tr>`,
     )

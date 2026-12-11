@@ -731,8 +731,33 @@ a.file-row__name:hover { color: var(--brand); }
 /* Mobile tweaks for the new components */
 @media (max-width: 760px) {
   .file-row__actions .chip { padding: 6px 8px; font-size: 0.8rem; }
-  .gpa-table { display: block; overflow-x: auto; }
-  .gpa__name { min-width: 230px; }
+  /* GPA rows become stacked cards: name full-width, then credits / grade /
+     points / delete in one row. No horizontal scrolling on phones. */
+  .gpa-table thead { display: none; }
+  .gpa-table, .gpa-table tbody { display: block; }
+  .gpa-table { overflow-x: visible; }
+  .gpa-table tbody tr {
+    display: flex; flex-wrap: wrap; gap: 8px 12px;
+    background: var(--surface-2); border: 1px solid var(--stroke);
+    border-radius: var(--radius-sm); padding: 12px; margin-bottom: 10px;
+  }
+  .gpa-table tbody td {
+    display: flex; flex-direction: column; gap: 4px;
+    border-bottom: 0; padding: 0;
+  }
+  .gpa-table tbody td::before {
+    content: attr(data-label); font-size: 0.78rem; color: var(--muted); font-weight: 700;
+  }
+  .gpa-table tbody td:first-child { flex: 1 1 100%; }
+  .gpa-table tbody td:last-child { margin-inline-start: auto; justify-content: center; }
+  .gpa-table tbody td:last-child::before { content: none; }
+  .gpa-table tfoot { display: block; }
+  .gpa-table tfoot tr {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 2px 0; border-top: 1px solid var(--stroke);
+  }
+  .gpa-table tfoot td { border-bottom: 0; padding: 0; }
+  .gpa-table tfoot td[colspan] { display: none; }
   .ask-form { flex-wrap: wrap; bottom: 72px; }
   .ask-form select { flex: 1 1 100%; }
 }
