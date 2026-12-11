@@ -1,1 +1,26 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=./"><script>location.replace(location.pathname.replace(/\/[^\/]*$/, "/") );</script></head><body></body></html>
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FCAI Hub</title>
+  <script>
+    /* GitHub Pages SPA redirect: send the deep link back to index.html,
+       which reads it from sessionStorage and restores the route. */
+    (function () {
+      try {
+        sessionStorage.setItem(
+          "fcaihub:redirect",
+          window.location.pathname + window.location.search + window.location.hash,
+        );
+      } catch (e) {
+        /* storage blocked: plain redirect still works */
+      }
+      window.location.replace("./");
+    })();
+  </script>
+</head>
+<body>
+  <noscript><a href="./">FCAI Hub — رجوع للرئيسية</a></noscript>
+</body>
+</html>
