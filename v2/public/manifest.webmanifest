@@ -1,0 +1,8 @@
+{
+  "name":"FCAI Hub — جامعة أسيوط الأهلية",
+  "short_name":"FCAI Hub",
+  "description":"منصة طلابية للمذاكرة والشرح والمعامل",
+  "lang":"ar","dir":"rtl","scope":"/","start_url":"/","display":"standalone",
+  "background_color":"#0b1020","theme_color":"#0b1020",
+  "icons":[{"src":"/favicon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]
+}

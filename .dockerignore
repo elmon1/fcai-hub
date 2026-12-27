@@ -1,0 +1,10 @@
+**
+!v2/
+!v2/**
+!data/
+!data/library.json
+v2/node_modules
+v2/dist
+v2/storage
+v2/.env
+v2/.env.*
