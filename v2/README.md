@@ -42,12 +42,12 @@ Docker image defaults to secure cookies for HTTPS production. For a local-only D
 ## Implemented
 
 - Arabic/English shell, RTL/LTR, dark/light, desktop and mobile layouts.
-- Actual original library snapshot (12 subjects, 18 credits, 784 files before any deduplication); subject/category filters and paginated search.
+- Original published library index (784 files; 18 known term-one credits), and term-two introductory subjects; term, subject, category and media filters.
 - Real account registration and login with salted scrypt passwords, opaque hashed session tokens, HttpOnly cookies, database-enforced user ownership, basic rate limiting and origin checks.
 - Saved files, study completion and recent opens.
 - Study planner, reviewed flashcards, server-scored quizzes and attempt history.
 - GPA calculator, cumulative and target calculators; original grade scale, not official.
-- Links to all existing physics experiments and simulators.
+- Native versions of all nine existing physics experiments, with interactive models and workbooks.
 - Admin-only announcements, new practice questions, overview and manual Drive sync.
 - Resource-search tutor with optional configurable server-side Gemini generation.
 - Node built-in SQLite and HTTP backend, React/TypeScript/Vite frontend, Motion and Lucide icons.
@@ -65,4 +65,17 @@ The browser smoke test checks registration, resource saving, planner persistence
 
 ## Release limitations
 
-The current release is a tested initial V2, not a complete production launch. Live Apps Script sync and Gemini generation require configuration and integration testing. No password reset/email verification, email delivery, push notifications, PDF-grounded AI, real-time classroom features or PWA/offline synchronization yet. Registration is open; add institution verification/invite policies and more robust distributed rate limiting before a public launch. SQLite deployment is single-instance; do not share one file across multiple replicas. Quiz content starts with a small set of original practice questions, not an official exam bank. Course files and lab pages remain under their original URLs. Local V1 preferences/progress are not migrated. English interface is supported; existing Arabic content and sample questions are not machine-translated.
+The current release is a tested initial V2, not a complete production launch. Live Apps Script sync and Gemini generation require configuration and integration testing. No password reset/email verification, email delivery, push notifications, PDF-grounded AI, real-time classroom features or PWA/offline synchronization yet. Registration is open; add institution verification/invite policies and more robust distributed rate limiting before a public launch. SQLite deployment is single-instance; do not share one file across multiple replicas. Quiz content starts with a small set of original practice questions, not an official exam bank. Original course files remain in Drive; legacy lab paths redirect to the new lab. Local V1 preferences/progress are not migrated. English interface is supported; existing Arabic content and sample questions are not machine-translated.
+
+## V2.1 — Assiut National University academic expansion (2026-12-27)
+
+- The backend continues to read the original published 784-file snapshot. New Drive-derived metadata is pending explicit publication approval. Term-two introductions are included, but file mappings are not yet connected.
+- Curriculum academy: original 50-chapter mapping and 161 listed YouTube videos, original companion review notes, subject introductions, recorded Drive media, and course-collection links. Video providers control embed availability and file access; no content is copied or permission changed.
+- Native Physics 1 lab: nine idealized interactive experiments, original Arabic laboratory procedures, editable readings, measured/simulated data separation, charts, relative error, CSV, student workbooks, and legacy URLs redirecting to the replacement laboratory.
+- Unified resource search, term/media filters, embedded Drive previews, personal notes, study timer, and additional original practice questions. Database migrations create new tables without deleting existing accounts or study history.
+- University identity corrected to Assiut National University. The original first-term 18-credit grade scale is retained; term-two credit hours have not been verified.
+- Deployment is still a single-instance Railway service with persistent SQLite. No paid provider or media storage service is required.
+
+### Keeping the Drive index updated
+
+The original published metadata snapshot remains in use. A revised Drive endpoint and the expanded metadata index require explicit review and approval before publication.

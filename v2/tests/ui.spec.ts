@@ -33,3 +33,20 @@ test('mobile and desktop: real catalog, search, account, saved file and planner'
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
  expect(issues).toEqual([]);
 });
+
+test('learning academy, native lab readings, Drive preview and mobile responsive layout',async({page})=>{
+ const issues:string[]=[];page.on('pageerror',e=>issues.push(e.message));await page.route('https://www.youtube-nocookie.com/**',r=>r.fulfill({body:'<html><body>Video placeholder for integration test</body></html>',contentType:'text/html'}));await page.route('https://drive.google.com/**',r=>r.fulfill({body:'<html><body>Drive placeholder for integration test</body></html>',contentType:'text/html'}));
+ await page.setViewportSize({width:1380,height:900});await page.goto('/#academy');await expect(page.getByRole('heading',{name:'أكاديمية FCAI'})).toBeVisible();
+ await expect(page.locator('.lesson-explanation')).toContainText('الأعداد الحقيقية');
+ await page.locator('.video-select').first().click();await expect(page.locator('.video-player iframe')).toHaveAttribute('src',/youtube-nocookie.com\/embed\//);
+ await page.getByRole('button',{name:'تحديد كمكتمل',exact:true}).click();await expect(page.getByRole('button',{name:'تمت المشاهدة',exact:true})).toBeVisible();
+ await page.goto('/#labs?subject=01-simple-pendulum');await expect(page.getByRole('heading',{name:'البندول البسيط'})).toBeVisible();
+ await page.getByRole('button',{name:'سجّل قراءة محاكاة'}).click();await expect(page.locator('.lab-table tbody tr')).toHaveCount(1);
+ const slider=page.getByRole('slider');await slider.fill('0.8');await page.getByRole('button',{name:'سجّل قراءة محاكاة'}).click();await expect(page.locator('.lab-table tbody tr')).toHaveCount(2);
+ await page.getByRole('button',{name:'حفظ الدفتر'}).click();await page.reload();await expect(page.locator('.lab-table tbody tr')).toHaveCount(2);
+ await page.getByRole('button',{name:'دليل التجربة'}).click();await expect(page.locator('.guide-content')).toContainText('g = 4π² × slope');
+ await page.goto('/#library');await page.getByRole('button',{name:/الترم الثاني/}).click();await expect(page.locator('.result-label')).toContainText('0');await page.getByRole('button',{name:/الترم الأول/}).click();
+ await page.getByRole('button',{name:'معاينة الملف'}).first().click();await expect(page.getByRole('dialog',{name:'معاينة الملف'})).toBeVisible();await expect(page.locator('.preview-modal iframe')).toHaveAttribute('src',/drive.google.com\/file\/d\//);await page.getByRole('button',{name:'إغلاق المعاينة'}).click();
+ for(const hash of ['#academy','#labs','#labs?subject=01-simple-pendulum','#focus','#library']){await page.setViewportSize({width:390,height:844});await page.goto('/'+hash);await expect(page.locator('.page-heading')).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy()}
+ expect(issues).toEqual([]);
+});

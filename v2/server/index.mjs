@@ -4,11 +4,15 @@ import { readFileSync, existsSync, statSync } from 'node:fs';
 import { resolve, extname, sep, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openDb,passwordHash,verifyPassword,tokenHash,seedQuestions } from './db.mjs';
+import {seedSupplementary} from './question-bank.mjs';
 import { config,snapshot,buildCatalog,searchFiles } from './catalog.mjs';
 
 const base = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = resolve(base,'dist');
 const maxBody=64*1024;
+const learning=JSON.parse(readFileSync(new URL('./learning.json',import.meta.url),'utf8'));
+const videoIds=new Set(learning.videos.subjects.flatMap(s=>s.ch.flatMap(c=>c.parts.flatMap(p=>p.v.map(v=>v.id)))));
+const labSlugs=new Set(learning.labs.map(l=>l.slug));
 class Failure extends Error { constructor(status,message){super(message);this.status=status;} }
 function validate(value,max,min=1){ if(typeof value!=='string'||value.trim().length<min||value.length>max) throw new Failure(400,'Invalid input'); return value.trim(); }
 const emailOf = val => {const email=validate(val,254).toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Failure(400,'Invalid email');return email;};
@@ -22,11 +26,11 @@ const subjectValid=id=>config.subjects.some(s=>s.id===id);
 const fail=(s,m)=>{throw new Failure(s,m);};
 const mimes={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.json':'application/json','.webmanifest':'application/manifest+json','.woff2':'font/woff2'};
 export function createApp({dbPath=process.env.DB_PATH||resolve(base,'storage','hub.sqlite'),options={}}={}) {
-  const db=openDb(dbPath);seedQuestions(db,config.subjects.map(s=>s.id));
+  const db=openDb(dbPath);seedQuestions(db,config.subjects.map(s=>s.id));seedSupplementary(db);
   const env={...process.env,...options};
   const secure=env.COOKIE_SECURE==='1'||env.NODE_ENV==='production';
   let catalog=buildCatalog(snapshot);
-  try{const value=db.prepare("SELECT value FROM settings WHERE key='catalog'").get()?.value;if(value)catalog=buildCatalog(JSON.parse(value));}catch{}
+  try{const value=db.prepare("SELECT value FROM settings WHERE key='catalog'").get()?.value;if(value){const cached=buildCatalog(JSON.parse(value));if(cached.files.length>=catalog.files.length && cached.updated>=catalog.updated)catalog=cached;}}catch{}
   const adminEmail=env.ADMIN_EMAIL, adminPassword=env.ADMIN_PASSWORD;
   if(adminEmail&&adminPassword){
     if(adminPassword.length<12)throw Error('ADMIN_PASSWORD must be >=12 characters');
@@ -43,14 +47,14 @@ export function createApp({dbPath=process.env.DB_PATH||resolve(base,'storage','h
   function requireUser(req){const u=current(req);if(!u)fail(401,'Sign in required');return u;}
   function admin(req){const u=requireUser(req);if(u.role!=='admin')fail(403,'Admin only');return u;}
   const activity=uid=>db.prepare('SELECT file_id,saved,completed,opened FROM activity WHERE uid=?').all(uid);
-  function sessionState(uid){return {activity:activity(uid),tasks:db.prepare('SELECT * FROM tasks WHERE uid=? ORDER BY done,due,id DESC').all(uid),flashcards:db.prepare('SELECT * FROM flashcards WHERE uid=? ORDER BY learned,id DESC').all(uid),grades:db.prepare('SELECT subject,grade FROM grades WHERE uid=?').all(uid),attempts:db.prepare('SELECT * FROM attempts WHERE uid=? ORDER BY id DESC LIMIT 25').all(uid)};}
+  function sessionState(uid){return {activity:activity(uid),tasks:db.prepare('SELECT * FROM tasks WHERE uid=? ORDER BY done,due,id DESC').all(uid),flashcards:db.prepare('SELECT * FROM flashcards WHERE uid=? ORDER BY learned,id DESC').all(uid),grades:db.prepare('SELECT subject,grade FROM grades WHERE uid=?').all(uid),attempts:db.prepare('SELECT * FROM attempts WHERE uid=? ORDER BY id DESC LIMIT 25').all(uid),watched:db.prepare('SELECT video_id FROM video_marks WHERE uid=?').all(uid).map(r=>r.video_id),labBooks:db.prepare('SELECT slug,readings,notes,complete FROM lab_books WHERE uid=?').all(uid).map(r=>({...r,readings:JSON.parse(r.readings)})),notes:db.prepare('SELECT id,subject,title,body,updated FROM notes WHERE uid=? ORDER BY updated DESC,id DESC').all(uid)};}
   const announce=()=>[...db.prepare('SELECT id,title,body,created FROM announcements ORDER BY id DESC LIMIT 30').all(),...catalog.announcements];
   const server=createServer(async(req,res)=>{
     res.setHeader('X-Content-Type-Options','nosniff');
     res.setHeader('X-Frame-Options','DENY');
     res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
     res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');
-    res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
+    res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-src https://www.youtube-nocookie.com https://drive.google.com; frame-ancestors 'none'; form-action 'self'");
     try {
       const url=new URL(req.url,'http://localhost'),p=url.pathname,m=req.method;
       if(p.startsWith('/api/')){
@@ -63,10 +67,10 @@ export function createApp({dbPath=process.env.DB_PATH||resolve(base,'storage','h
         if(p==='/api/health'&&m==='GET')return json(res,200,{ok:true,files:catalog.files.length});
         if(p==='/api/catalog'&&m==='GET')return json(res,200,{subjects:catalog.subjects,categories:[...new Set(catalog.files.map(f=>f.category).filter(Boolean))],total:catalog.files.length,updated:catalog.updated,grades:config.grades,labs:config.labs,announcements:announce(),aiEnabled:!!(env.GEMINI_API_KEY&&env.GEMINI_MODEL)});
         if(p==='/api/files'&&m==='GET'){
-          const q=url.searchParams.get('q')||'',subject=url.searchParams.get('subject')||'',category=url.searchParams.get('category')||'';
+          const q=url.searchParams.get('q')||'',subject=url.searchParams.get('subject')||'',category=url.searchParams.get('category')||'',term=url.searchParams.get('term')||'',media=url.searchParams.get('media')||'';
           if(q.length>250)fail(400,'Search too long');
           const offset=Math.max(0,Math.min(100000,Number(url.searchParams.get('offset'))||0));
-          return json(res,200,searchFiles(catalog,{q,subject,category,offset,limit:40}));
+          return json(res,200,searchFiles(catalog,{q,subject,category,term,media,offset,limit:40}));
         }
         if(p==='/api/me'&&m==='GET'){const u=current(req);return json(res,200,{user:userView(u),state:u?sessionState(u.id):null});}
         if(p==='/api/register'&&m==='POST'){
@@ -116,6 +120,30 @@ export function createApp({dbPath=process.env.DB_PATH||resolve(base,'storage','h
         if(/^\/api\/flashcards\/\d+$/.test(p)&&['PATCH','DELETE'].includes(m)){
           const u=requireUser(req),id=Number(p.split('/').pop());if(m==='DELETE')db.prepare('DELETE FROM flashcards WHERE id=? AND uid=?').run(id,u.id);else{const b=await readBody(req);if(typeof b.learned!=='boolean')fail(400,'Invalid card');db.prepare('UPDATE flashcards SET learned=? WHERE id=? AND uid=?').run(Number(b.learned),id,u.id);}return json(res,200,sessionState(u.id));
         }
+        if(p==='/api/video-progress'&&m==='POST'){
+          const u=requireUser(req),b=await readBody(req);if(!videoIds.has(b.id)||typeof b.watched!=='boolean')fail(400,'Invalid video');
+          if(b.watched)db.prepare('INSERT OR IGNORE INTO video_marks(uid,video_id) VALUES(?,?)').run(u.id,b.id);
+          else db.prepare('DELETE FROM video_marks WHERE uid=? AND video_id=?').run(u.id,b.id);
+          return json(res,200,{watched:db.prepare('SELECT video_id FROM video_marks WHERE uid=?').all(u.id).map(r=>r.video_id)});
+        }
+        if(p==='/api/lab-book'&&m==='POST'){
+          const u=requireUser(req),b=await readBody(req);
+          if(!labSlugs.has(b.slug)||!Array.isArray(b.readings)||b.readings.length>100||typeof b.notes!=='string'||b.notes.length>4000||typeof b.complete!=='boolean')fail(400,'Invalid lab book');
+          const readings=b.readings.map(r=>{if(!r||!Number.isFinite(r.x)||!Number.isFinite(r.y)||r.x<=0||r.y<=0||r.x>1e9||r.y>1e9||!['sim','manual'].includes(r.mode))fail(400,'Invalid reading');return {x:r.x,y:r.y,mode:r.mode};});
+          db.prepare('INSERT INTO lab_books(uid,slug,readings,notes,complete) VALUES(?,?,?,?,?) ON CONFLICT(uid,slug) DO UPDATE SET readings=excluded.readings,notes=excluded.notes,complete=excluded.complete').run(u.id,b.slug,JSON.stringify(readings),b.notes,Number(b.complete));
+          return json(res,200,{labBooks:sessionState(u.id).labBooks});
+        }
+        if(p==='/api/notes'&&m==='POST'){
+          const u=requireUser(req),b=await readBody(req),subject=String(b.subject||''); if(subject&&!subjectValid(subject))fail(400,'Invalid subject');
+          if(db.prepare('SELECT COUNT(*) n FROM notes WHERE uid=?').get(u.id).n>=200)fail(400,'Note limit reached');
+          db.prepare('INSERT INTO notes(uid,subject,title,body) VALUES(?,?,?,?)').run(u.id,subject,validate(b.title,150),validate(b.body,5000));return json(res,201,{notes:sessionState(u.id).notes});
+        }
+        if(/^\/api\/notes\/\d+$/.test(p)&&['PATCH','DELETE'].includes(m)){
+          const u=requireUser(req),id=Number(p.split('/').pop());
+          if(m==='DELETE')db.prepare('DELETE FROM notes WHERE id=? AND uid=?').run(id,u.id);
+          else {const b=await readBody(req),subject=String(b.subject||'');if(subject&&!subjectValid(subject))fail(400,'Invalid subject');db.prepare('UPDATE notes SET subject=?,title=?,body=?,updated=CURRENT_TIMESTAMP WHERE uid=? AND id=?').run(subject,validate(b.title,150),validate(b.body,5000),u.id,id);}
+          return json(res,200,{notes:sessionState(u.id).notes});
+        }
         if(p==='/api/grades'&&m==='POST'){
           const u=requireUser(req),b=await readBody(req);if(!config.subjects.some(s=>s.id===b.subject&&s.credits>0)||!(b.grade===''||config.grades.some(g=>g.key===b.grade)))fail(400,'Invalid grade');
           if(!b.grade)db.prepare('DELETE FROM grades WHERE uid=? AND subject=?').run(u.id,b.subject);else db.prepare('INSERT INTO grades(uid,subject,grade) VALUES(?,?,?) ON CONFLICT(uid,subject) DO UPDATE SET grade=excluded.grade').run(u.id,b.subject,b.grade);return json(res,200,sessionState(u.id));
@@ -155,12 +183,14 @@ export function createApp({dbPath=process.env.DB_PATH||resolve(base,'storage','h
           const u=admin(req);rate(req,'sync:'+u.id,2,60000);if(!env.DRIVE_API_URL)fail(503,'Configure DRIVE_API_URL first');
           const target=new URL(env.DRIVE_API_URL);if(target.protocol!=='https:'||target.hostname!=='script.google.com')fail(503,'Drive endpoint must be an HTTPS Apps Script URL');
           target.searchParams.set('action','all');target.searchParams.set('refresh','1');let raw;
-          try{const response=await fetch(target,{signal:AbortSignal.timeout(30000)});if(!response.ok)throw Error();raw=await response.json();if(raw.ok===false)throw Error();const next=buildCatalog(raw);if(!next.files.length)throw Error();db.prepare("INSERT INTO settings(key,value) VALUES('catalog',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(JSON.stringify(raw));catalog=next;}catch{fail(502,'Drive sync failed; previous catalog preserved');}
+          try{const response=await fetch(target,{signal:AbortSignal.timeout(30000)});if(!response.ok)throw Error();raw=await response.json();if(raw.ok===false)throw Error();const next=buildCatalog(raw);if(next.files.length < catalog.files.length || (catalog.subjects.some(s=>s.term===2 && s.count>0) && !next.subjects.some(s=>s.term===2 && s.count>0)))throw Error('Incomplete Drive snapshot');db.prepare("INSERT INTO settings(key,value) VALUES('catalog',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(JSON.stringify(raw));catalog=next;}catch{fail(502,'Drive sync failed; previous catalog preserved');}
           return json(res,200,{files:catalog.files.length});
         }
         return json(res,404,{error:'Not found'});
       }
       if(m!=='GET'&&m!=='HEAD')return json(res,405,{error:'Method not allowed'});
+      if(p.startsWith('/physics-1-lab')){const slug=p.match(/experiments\/([a-z0-9-]+)\.html$/)?.[1];res.writeHead(302,{Location:'/#labs'+(slug&&labSlugs.has(slug)?'?subject='+slug:'')});return res.end();}
+
       const rel=decodeURIComponent(p).replace(/^\/+/,''),requested=resolve(dist,rel);
       if(requested!==dist&&!requested.startsWith(dist+sep))return json(res,403,{error:'Forbidden'});
       let file=requested;if(!existsSync(file)||!statSync(file).isFile()){if(extname(rel))return json(res,404,{error:'Not found'});file=resolve(dist,'index.html');}

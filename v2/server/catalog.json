@@ -4,73 +4,176 @@
       "id": "1oSKUVZhqU6_BU-EzRUvB55MQQN2c5xVX",
       "ar": "ماث 1",
       "en": "Math 1",
-      "credits": 3
+      "credits": 3,
+      "term": 1
     },
     {
       "id": "1ykeP52ZKYhF7wgx1eUjxJKbI-JL684XP",
       "ar": "فيزياء 1",
       "en": "Physics 1",
-      "credits": 3
+      "credits": 3,
+      "term": 1
     },
     {
       "id": "104Zz35VCtfEcquQk0LiHQbIIiNoMhUkI",
       "ar": "إلكترونيات",
       "en": "Electronics",
-      "credits": 3
+      "credits": 3,
+      "term": 1
     },
     {
       "id": "14LAVMy7WDDCdhun8EHibPWvV5lC_nMUz",
       "ar": "أساسيات تكنولوجيا المعلومات",
       "en": "IT Fundamentals",
-      "credits": 3
+      "credits": 3,
+      "term": 1
     },
     {
       "id": "1nNMCtGoLMrd2AIE-UdiRmRr5CfWyR9Gx",
       "ar": "التواصل الشخصي",
       "en": "Personal Communication",
-      "credits": 2
+      "credits": 2,
+      "term": 1
     },
     {
       "id": "1XS4wT7uH1kIQtpgPZXUbV-JmDdDWQwYv",
       "ar": "لغة إنجليزية 1",
       "en": "English 1",
-      "credits": 2
+      "credits": 2,
+      "term": 1
     },
     {
       "id": "1ePddvP17buJgmlbYw-cMOlouOq0VD2kQ",
       "ar": "التفكير العلمي",
       "en": "Scientific Thinking",
-      "credits": 1
+      "credits": 1,
+      "term": 1
     },
     {
       "id": "14EciXta82trD6CgXCPez-2_0Zr4Ld_ek",
       "ar": "ثقافة إسلامية وعامة",
       "en": "Islamic & General Culture",
-      "credits": 1
+      "credits": 1,
+      "term": 1
     },
     {
       "id": "1gcN6mAw5eOzr-O9CAk7My1x8VtK7PxZa",
       "ar": "ماث زيرو",
       "en": "Math 0",
-      "credits": 0
+      "credits": 0,
+      "term": 1
     },
     {
       "id": "1NGWhmfrWt3-vKZgtBuqlRy8mYUS9Rmo_",
       "ar": "سلوكيات الهيئات",
       "en": "Organizational Behavior",
-      "credits": 0
+      "credits": 0,
+      "term": 1
     },
     {
       "id": "18XOJV9AhBHS5BRneHM1mkFBK8rHqJnXg",
       "ar": "الرسم باليد",
       "en": "Freehand Drawing",
-      "credits": 0
+      "credits": 0,
+      "term": 1
     },
     {
       "id": "1BgVGtwHI6NErZ_4FVoSLUdbqd1T24lbX",
       "ar": "قضايا مجتمعية",
       "en": "Community Issues",
-      "credits": 0
+      "credits": 0,
+      "term": 1
+    },
+    {
+      "id": "term2-digital-circuits",
+      "ar": "دوائر رقمية",
+      "en": "Digital Circuits",
+      "credits": 0,
+      "term": 2
+    },
+    {
+      "id": "term2-programming",
+      "ar": "أساسيات البرمجة",
+      "en": "Programming Fundamentals",
+      "credits": 0,
+      "term": 2
+    },
+    {
+      "id": "term2-past-exams",
+      "ar": "امتحانات سنين سابقة",
+      "en": "Past Exams",
+      "credits": 0,
+      "term": 2
+    },
+    {
+      "id": "term2-english-2",
+      "ar": "لغة إنجليزية 2",
+      "en": "English 2",
+      "credits": 0,
+      "term": 2
+    },
+    {
+      "id": "term2-technical-writing",
+      "ar": "الكتابة التقنية",
+      "en": "Technical Writing",
+      "credits": 0,
+      "term": 2
+    },
+    {
+      "id": "term2-computing-economics",
+      "ar": "اقتصاديات الحوسبة",
+      "en": "Computing Economics",
+      "credits": 0,
+      "term": 2
+    },
+    {
+      "id": "term2-computing-society",
+      "ar": "الحاسبات والمجتمع",
+      "en": "Computers & Society",
+      "credits": 0,
+      "term": 2
+    },
+    {
+      "id": "term2-social-context",
+      "ar": "السياق الاجتماعي للحوسبة",
+      "en": "Social Context of Computing",
+      "credits": 0,
+      "term": 2
+    },
+    {
+      "id": "term2-math-2",
+      "ar": "ماث 2",
+      "en": "Math 2",
+      "credits": 0,
+      "term": 2
+    },
+    {
+      "id": "term2-information-systems",
+      "ar": "نظم المعلومات",
+      "en": "Information Systems",
+      "credits": 0,
+      "term": 2
+    },
+    {
+      "id": "term2-physics-2",
+      "ar": "فيزياء 2",
+      "en": "Physics 2",
+      "credits": 0,
+      "term": 2
+    },
+    {
+      "id": "term2-communication-2",
+      "ar": "التواصل الشخصي",
+      "en": "Personal Communication",
+      "credits": 0,
+      "term": 2
+    },
+    {
+      "id": "term2-general",
+      "ar": "لوائح وملفات عامة",
+      "en": "Regulations & general files",
+      "credits": 0,
+      "term": 2
     }
   ],
   "grades": [

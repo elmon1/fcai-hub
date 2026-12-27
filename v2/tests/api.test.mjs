@@ -6,7 +6,7 @@ let server, base, subject, file, studentCookie, otherCookie, taskId, cardId, adm
 before(async()=>{server=createApp({dbPath:':memory:',options:{ADMIN_EMAIL:'admin@example.test',ADMIN_PASSWORD:'test-admin-password'}});await new Promise(r=>server.listen(0,'127.0.0.1',r));base='http://127.0.0.1:'+server.address().port;});
 after(async()=>{await new Promise(r=>server.close(r));});
 async function req(path,method='GET',body,cookie,origin){const response=await fetch(base+'/api'+path,{method,headers:{...(body!==undefined?{'content-type':'application/json'}:{}),...(cookie?{cookie}:{}),...(origin?{origin}:{})},body:body===undefined?undefined:JSON.stringify(body)});return {status:response.status,data:await response.json(),cookie:response.headers.get('set-cookie')?.split(';')[0],setCookie:response.headers.get('set-cookie')};}
-test('catalog preserves 12 subjects and 18 credit hours; search filters & pagination',async()=>{let r=await req('/catalog');assert.equal(r.status,200);assert.equal(r.data.subjects.length,12);assert.equal(r.data.subjects.reduce((n,s)=>n+s.credits,0),18);assert.ok(r.data.total>=780);subject=r.data.subjects[0].id;
+test('catalog preserves both terms and known 18 credit hours; search filters & pagination',async()=>{let r=await req('/catalog');assert.equal(r.status,200);assert.equal(r.data.subjects.length,25);assert.equal(r.data.subjects.reduce((n,s)=>n+s.credits,0),18);assert.equal(r.data.total,784);assert.equal(r.data.subjects.filter(s=>s.term===1).reduce((n,s)=>n+s.count,0),784);assert.equal(r.data.subjects.filter(s=>s.term===2).reduce((n,s)=>n+s.count,0),0);;subject=r.data.subjects[0].id;
   r=await req('/files?subject='+subject);assert.equal(r.data.files.length,Math.min(r.data.total,40));assert.ok(r.data.files.every(f=>f.subject===subject));file=r.data.files[0].id;assert.match(r.data.files[0].url,/^https:\/\/drive\.google\.com\/file\/d\//);
   const search=await req('/files?q='+encodeURIComponent('zznonexistentxx'));assert.equal(search.data.total,0);
 });
@@ -37,7 +37,7 @@ test('flashcards creation and review, GPA save',async()=>{let r=await req('/flas
 });
 test('quiz answers withheld and server-side assessment saved',async()=>{let r=await req('/questions?subject='+subject);assert.ok(r.data.questions.length);assert.ok(r.data.questions.every(q=>!('correct' in q)&&!('explanation' in q)));
   const answers=r.data.questions.map(q=>({id:q.id,choice:1}));
-  r=await req('/attempts','POST',{subject,answers},studentCookie);assert.equal(r.status,200);assert.equal(r.data.total,answers.length);assert.equal(r.data.score,answers.length);assert.equal(r.data.state.attempts.length,1);
+  r=await req('/attempts','POST',{subject,answers},studentCookie);assert.equal(r.status,200);assert.equal(r.data.total,answers.length);assert.equal(r.data.score,r.data.review.filter(q=>q.choice===q.correct).length);assert.equal(r.data.state.attempts.length,1);
   r=await req('/attempts','POST',{subject,answers:[]},studentCookie);assert.equal(r.status,400);
 });
 test('tutor fallback searches real catalog without a provider',async()=>{const r=await req('/tutor','POST',{question:'Math',subject},studentCookie);assert.equal(r.status,200);assert.equal(r.data.mode,'resources');assert.equal(r.data.answer,null);assert.ok(r.data.files.length>0);});
@@ -46,5 +46,24 @@ test('admin login, announcement, quiz authoring and safe sync failure',async()=>
   r=await req('/catalog');assert.equal(r.data.announcements[0].title,'Notice');
   r=await req('/admin/questions','POST',{subject,question:'New question',options:['a','b','c','d'],correct:2,explanation:'Explanation'},adminCookie);assert.equal(r.status,201);
   r=await req('/admin/sync','POST',{},adminCookie);assert.equal(r.status,503);
+});
+test('term filtering, media security and legacy lab redirect',async()=>{
+  const r=await req('/files?term=2');assert.equal(r.data.total,0);assert.ok(r.data.files.every(f=>f.term===2));const videos=await req('/files?media=video');assert.equal(videos.data.total,7);const audio=await req('/files?media=audio');assert.equal(audio.data.total,9);
+  const h=await fetch(base+'/api/health');assert.match(h.headers.get('content-security-policy'),/frame-src https:\/\/www.youtube-nocookie.com https:\/\/drive.google.com/);
+  const redir=await fetch(base+'/physics-1-lab/experiments/01-simple-pendulum.html',{redirect:'manual'});assert.equal(redir.status,302);assert.equal(redir.headers.get('location'),'/#labs?subject=01-simple-pendulum');
+});
+test('learning data, lab books and video progress are isolated',async()=>{
+  const l=await req('/lab-book','POST',{slug:'01-simple-pendulum',readings:[{x:.6,y:15.54,mode:'sim'}],notes:'Measured',complete:true},studentCookie);assert.equal(l.status,200);assert.equal(l.data.labBooks[0].complete,1);
+  const other=await req('/me','GET',undefined,otherCookie);assert.deepEqual(other.data.state.labBooks,[]);assert.deepEqual(other.data.state.watched,[]);
+  const invalid=await req('/lab-book','POST',{slug:'01-simple-pendulum',readings:[{x:-1,y:0,mode:'sim'}],notes:'',complete:false},studentCookie);assert.equal(invalid.status,400);
+  const video=await req('/video-progress','POST',{id:'hepIhJAYx8I',watched:true},studentCookie);assert.equal(video.status,200);assert.deepEqual(video.data.watched,['hepIhJAYx8I']);
+  const v=await req('/video-progress','POST',{id:'not-valid',watched:true},studentCookie);assert.equal(v.status,400);
+});
+test('student notes support creation, editing, deletion and ownership',async()=>{
+  let r=await req('/notes','POST',{title:'Lab notes',body:'Pendulum',subject},studentCookie);assert.equal(r.status,201);const id=r.data.notes[0].id;
+  await req('/notes/'+id,'PATCH',{title:'Unauthorized',body:'Attempt',subject},otherCookie);
+  r=await req('/notes/'+id,'PATCH',{title:'Updated',body:'New observations',subject},studentCookie);assert.equal(r.data.notes[0].title,'Updated');
+  await req('/notes/'+id,'DELETE',undefined,otherCookie);r=await req('/me','GET',undefined,studentCookie);assert.equal(r.data.state.notes.length,1);
+  r=await req('/notes/'+id,'DELETE',undefined,studentCookie);assert.deepEqual(r.data.notes,[]);
 });
 test('logout invalidates server session',async()=>{await req('/logout','POST',{},studentCookie);const r=await req('/me','GET',undefined,studentCookie);assert.equal(r.data.user,null);});
