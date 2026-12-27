@@ -5,6 +5,7 @@ import { resolve, extname, sep, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openDb,passwordHash,verifyPassword,tokenHash,seedQuestions } from './db.mjs';
 import {seedSupplementary} from './question-bank.mjs';
+import {cairoDay,questionFor,publicQuestion,dailyResult,statsFor} from './discovery.mjs';
 import { config,snapshot,buildCatalog,searchFiles } from './catalog.mjs';
 
 const base = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -64,6 +65,22 @@ export function createApp({dbPath=process.env.DB_PATH||resolve(base,'storage','h
           if(origin&&origin!==expected)fail(403,'Invalid origin');
           if(req.headers['sec-fetch-site']==='cross-site')fail(403,'Invalid origin');
         }
+        if(p==='/api/discovery/daily' && (m==='GET'||m==='POST')){
+          const u=current(req),day=cairoDay(),q=questionFor(day);
+          let guestResult=null;
+          if(m==='POST'){
+            rate(req,'daily:'+String(u?.id||'guest'),60,60000);
+            const b=await readBody(req);
+            if(b.day!==day||b.id!==q.id)fail(409,'Daily challenge changed; refresh.');
+            if(!Number.isInteger(b.choice)||b.choice<0||b.choice>=q.options.length)fail(400,'Invalid choice');
+            const r=dailyResult(q,b.choice);
+            if(u)db.prepare('INSERT OR IGNORE INTO daily_challenges(uid,day,question_id,choice,points) VALUES(?,?,?,?,?)').run(u.id,day,q.id,b.choice,r.points);
+            else guestResult=r;
+          }
+          const rows=u?db.prepare('SELECT day,question_id,choice,points FROM daily_challenges WHERE uid=? ORDER BY day').all(u.id):[];
+          const saved=rows.find(r=>r.day===day&&r.question_id===q.id);
+          return json(res,200,{day,question:publicQuestion(q),result:saved?dailyResult(q,saved.choice):guestResult,stats:statsFor(rows,day),account:!!u});
+        }
         if(p==='/api/health'&&m==='GET')return json(res,200,{ok:true,files:catalog.files.length});
         if(p==='/api/catalog'&&m==='GET')return json(res,200,{subjects:catalog.subjects,categories:[...new Set(catalog.files.map(f=>f.category).filter(Boolean))],total:catalog.files.length,updated:catalog.updated,grades:config.grades,labs:config.labs,announcements:announce(),aiEnabled:!!(env.GEMINI_API_KEY&&env.GEMINI_MODEL)});
         if(p==='/api/files'&&m==='GET'){
@@ -118,7 +135,19 @@ export function createApp({dbPath=process.env.DB_PATH||resolve(base,'storage','h
           db.prepare('INSERT INTO flashcards(uid,front,back,subject) VALUES(?,?,?,?)').run(u.id,validate(b.front,500),validate(b.back,2000),subject);return json(res,201,sessionState(u.id));
         }
         if(/^\/api\/flashcards\/\d+$/.test(p)&&['PATCH','DELETE'].includes(m)){
-          const u=requireUser(req),id=Number(p.split('/').pop());if(m==='DELETE')db.prepare('DELETE FROM flashcards WHERE id=? AND uid=?').run(id,u.id);else{const b=await readBody(req);if(typeof b.learned!=='boolean')fail(400,'Invalid card');db.prepare('UPDATE flashcards SET learned=? WHERE id=? AND uid=?').run(Number(b.learned),id,u.id);}return json(res,200,sessionState(u.id));
+          const u=requireUser(req),id=Number(p.split('/').pop());if(m==='DELETE')db.prepare('DELETE FROM flashcards WHERE id=? AND uid=?').run(id,u.id);else{const b=await readBody(req);
+            if(b.rating!==undefined){
+              if(!['again','hard','good','easy'].includes(b.rating))fail(400,'Invalid rating');
+              const card=db.prepare('SELECT review_interval FROM flashcards WHERE id=? AND uid=?').get(id,u.id);
+              if(!card)fail(404,'Card missing');
+              const old=card.review_interval;
+              const interval=b.rating==='again'?0:b.rating==='hard'?1:b.rating==='good'?Math.min(60,Math.max(3,old*2)):Math.min(90,Math.max(7,old*3));
+              const due=Date.now()+(interval?interval*86400000:600000);
+              db.prepare('UPDATE flashcards SET learned=?,review_due=?,review_interval=?,review_count=review_count+1 WHERE id=? AND uid=?').run(interval>0?1:0,due,interval,id,u.id);
+            }else{
+              if(typeof b.learned!=='boolean')fail(400,'Invalid card');
+              db.prepare('UPDATE flashcards SET learned=?,review_due=?,review_interval=? WHERE id=? AND uid=?').run(Number(b.learned),b.learned?Date.now()+3*86400000:0,b.learned?3:0,id,u.id);
+            }}return json(res,200,sessionState(u.id));
         }
         if(p==='/api/video-progress'&&m==='POST'){
           const u=requireUser(req),b=await readBody(req);if(!videoIds.has(b.id)||typeof b.watched!=='boolean')fail(400,'Invalid video');

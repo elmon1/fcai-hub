@@ -50,3 +50,18 @@ test('learning academy, native lab readings, Drive preview and mobile responsive
  for(const hash of ['#academy','#labs','#labs?subject=01-simple-pendulum','#focus','#library']){await page.setViewportSize({width:390,height:844});await page.goto('/'+hash);await expect(page.locator('.page-heading')).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy()}
  expect(issues).toEqual([]);
 });
+
+test('discovery daily quiz, progress persistence, hands-on experiments and mobile',async({page})=>{
+ const issues:string[]=[];page.on('pageerror',e=>issues.push(e.message));
+ await page.setViewportSize({width:1440,height:900});await page.goto('/');
+ await expect(page.locator('.curiosity-teaser')).toBeVisible();await page.locator('.curiosity-teaser').click();
+ await expect(page.getByRole('heading',{name:'معمل الفضول'})).toBeVisible();await expect(page.locator('.daily-option')).toHaveCount(4);
+ await page.locator('.daily-option').first().click();await expect(page.locator('.daily-feedback')).toBeVisible();
+ await page.reload();await expect(page.locator('.daily-feedback')).toBeVisible();await expect(page.locator('.week-day .done')).toHaveCount(1);
+ await expect(page.locator('.binary-output').nth(0)).toContainText('11');await page.getByRole('button',{name:'البت 7: 0'}).click();await expect(page.locator('.binary-output')).toContainText('139');
+ await page.getByRole('button',{name:/بوابات المنطق/}).click();await expect(page.locator('.logic-out')).toHaveText('1');await page.getByRole('button',{name:'B = 0'}).click();await expect(page.locator('.logic-out')).toHaveText('0');
+ await page.getByRole('button',{name:/شاهد الخوارزمية/}).click();await page.getByRole('button',{name:'خطوة',exact:true}).click();await expect(page.locator('.sort-info')).toContainText('1/');
+ await page.getByRole('button',{name:'اكشف السر'}).click();await expect(page.locator('.fact-reveal')).toBeVisible();
+ await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ expect(issues).toEqual([]);
+});

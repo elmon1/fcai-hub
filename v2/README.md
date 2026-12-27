@@ -79,3 +79,10 @@ The current release is a tested initial V2, not a complete production launch. Li
 ### Keeping the Drive index updated
 
 The original published metadata snapshot remains in use. A revised Drive endpoint and the expanded metadata index require explicit review and approval before publication.
+
+## V2.2 — Discovery studio and active review
+
+- Arabic/English Discovery studio with a 24-question original rotating daily bank, server-scored responses, one scored attempt per account per Cairo calendar day, personal challenge points/streak, calendar and earned milestones. Guest progress stays in browser storage; no public rankings or manufactured activity.
+- Three hands-on computing playgrounds (8-bit binary, AND/OR/XOR logic truth tables, bubble sort), a six-question reveal-and-reflect deck, and a dashboard next-lesson suggestion derived from actual saved marks.
+- Server-side spaced flashcard scheduling (again/hard/good/easy) with additive migration, per-user ownership, due date and review history counters. Old cards are not deleted.
+- Motion respects reduced-motion preferences, with mobile layouts. No new external providers, credentials, or services. Expanded Drive catalog remains pending approval; only the previous published metadata is bundled.

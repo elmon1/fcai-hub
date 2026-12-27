@@ -1,6 +1,6 @@
 import React,{useEffect,useState,useMemo,useRef,createContext,useContext,lazy,Suspense} from 'react';
 import {motion,AnimatePresence} from 'motion/react';
-import {GraduationCap,LayoutDashboard,LibraryBig,ClipboardList,CalendarDays,Layers3,Calculator,FlaskConical,Sparkles,Bookmark,Bell,Search,Sun,Moon,Menu,X,ArrowUpLeft,ArrowUpRight,ChevronLeft,ChevronRight,BookOpen,FileText,CheckCircle2,Clock,Plus,Trash2,LogIn,LogOut,ShieldCheck,RefreshCw,ArrowRight,ArrowLeft,Settings2,Check,ExternalLink,PanelRightClose,Atom,Code2,MessageCircle,Globe2,BrainCircuit,Languages,Lightbulb,PenTool,Users,FolderOpen,Target,TrendingUp,Send,RotateCcw,Filter,ChevronDown,Download,AlertCircle,Eye,UserRound,Timer,Video,Smartphone} from 'lucide-react';
+import {GraduationCap,LayoutDashboard,LibraryBig,ClipboardList,CalendarDays,Layers3,Calculator,FlaskConical,Sparkles,Bookmark,Bell,Search,Sun,Moon,Menu,X,ArrowUpLeft,ArrowUpRight,ChevronLeft,ChevronRight,BookOpen,FileText,CheckCircle2,Clock,Plus,Trash2,LogIn,LogOut,ShieldCheck,RefreshCw,ArrowRight,ArrowLeft,Settings2,Check,ExternalLink,PanelRightClose,Atom,Code2,MessageCircle,Globe2,BrainCircuit,Languages,Lightbulb,PenTool,Users,FolderOpen,Target,TrendingUp,Send,RotateCcw,Filter,ChevronDown,Download,AlertCircle,Eye,UserRound,Timer,Video,Smartphone,Compass} from 'lucide-react';
 import type {LucideIcon} from 'lucide-react';
 import {api,blank} from './types';
 import type {Catalog,User,Personal,FileItem,Subject,Question,Review,Notice} from './types';
@@ -12,13 +12,14 @@ import {Dashboard} from './pages/Dashboard';
 import {Library,Saved} from './pages/Library';
 import {Planner,Flashcards} from './pages/Study';
 import {Exams,Gpa,Tutor} from './pages/Academic';
+const Discovery=lazy(()=>import('./pages/Discovery').then(m=>({default:m.Discovery})));
 const Labs=lazy(()=>import('./pages/Labs').then(m=>({default:m.Labs})));
 const Academy=lazy(()=>import('./pages/Academy').then(m=>({default:m.Academy})));
 const SearchPage=lazy(()=>import('./pages/Search').then(m=>({default:m.SearchPage})));
 const Focus=lazy(()=>import('./pages/Focus').then(m=>({default:m.Focus})));
 import {Alerts,Admin} from './pages/Admin';
 const navigation:{page:Page;ar:string;en:string;icon:LucideIcon}[]=[
-  {page:'dashboard',ar:'الرئيسية',en:'Overview',icon:LayoutDashboard},{page:'library',ar:'المكتبة الدراسية',en:'Library',icon:LibraryBig},{page:'saved',ar:'المحفوظات',en:'Saved',icon:Bookmark},
+  {page:'dashboard',ar:'الرئيسية',en:'Overview',icon:LayoutDashboard},{page:'discovery',ar:'معمل الفضول',en:'Discovery studio',icon:Compass},{page:'library',ar:'المكتبة الدراسية',en:'Library',icon:LibraryBig},{page:'saved',ar:'المحفوظات',en:'Saved',icon:Bookmark},
   {page:'academy',ar:'أكاديمية الشرح',en:'Curriculum academy',icon:Video},{page:'labs',ar:'المعامل الافتراضية',en:'Physics labs',icon:FlaskConical},{page:'planner',ar:'خطة المذاكرة',en:'Study planner',icon:CalendarDays},{page:'exams',ar:'مركز الاختبارات',en:'Practice exams',icon:ClipboardList},{page:'flashcards',ar:'بطاقات المراجعة',en:'Flashcards',icon:Layers3},
   {page:'gpa',ar:'حاسبة المعدل',en:'GPA calculator',icon:Calculator},{page:'focus',ar:'التركيز والملاحظات',en:'Focus & notes',icon:Timer},{page:'tutor',ar:'مساعد المذاكرة',en:'Study tutor',icon:Sparkles},{page:'alerts',ar:'الإعلانات',en:'Announcements',icon:Bell},
   {page:'search',ar:'البحث الشامل',en:'Unified search',icon:Search},{page:'admin',ar:'لوحة الإدارة',en:'Administration',icon:ShieldCheck}
@@ -51,8 +52,8 @@ export default function App(){
       {menu&&<button className="menu-overlay" aria-label={tr('إغلاق القائمة','Close menu')} onClick={()=>setMenu(false)}/>}
       <aside className={'sidebar '+(menu?'open':'')}>
         <button className="brand" onClick={()=>navigate('dashboard')}><span className="brand-mark"><GraduationCap size={27} strokeWidth={2.2}/></span><span><b>FCAI<span>Hub</span></b><small>{tr('مساحتك الدراسية','Student workspace')}</small></span></button>
-        <div className="nav-scroll"><div className="nav-group-label">{tr('مساحة العمل','WORKSPACE')}</div>{navigation.filter(n=>['dashboard','library','saved'].includes(n.page)).map(navButton)}
-        <div className="nav-group-label">{tr('التعلّم','LEARNING')}</div>{navigation.filter(n=>!['dashboard','library','saved','alerts','admin','search'].includes(n.page)).map(navButton)}
+        <div className="nav-scroll"><div className="nav-group-label">{tr('مساحة العمل','WORKSPACE')}</div>{navigation.filter(n=>['dashboard','discovery','library','saved'].includes(n.page)).map(navButton)}
+        <div className="nav-group-label">{tr('التعلّم','LEARNING')}</div>{navigation.filter(n=>!['dashboard','discovery','library','saved','alerts','admin','search'].includes(n.page)).map(navButton)}
         <div className="nav-group-label">{tr('التحديثات','UPDATES')}</div>{navigation.filter(n=>n.page==='alerts'||(n.page==='admin'&&user?.role==='admin')).map(navButton)}</div>
         <div className="sidebar-bottom">{installEvent&&<button className="nav-link mode" onClick={async()=>{await installEvent.prompt();await installEvent.userChoice;setInstallEvent(null)}}><Smartphone size={18}/><span>{tr('تثبيت التطبيق','Install app')}</span></button>}<div className="workspace-card"><span className="campus-icon"><GraduationCap size={18}/></span><div><strong>{tr('جامعة أسيوط الأهلية','Assiut National University')}</strong><small>{tr('حاسبات ومعلومات · الفرقة الأولى','FCAI · First year')}</small></div></div><button className="nav-link mode" onClick={()=>setTheme(theme==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={18}/>:<Moon size={18}/>}<span>{theme==='dark'?tr('الوضع الفاتح','Light mode'):tr('الوضع الداكن','Dark mode')}</span></button><button className="nav-link mode" onClick={()=>setLang(lang==='ar'?'en':'ar')}><Globe2 size={18}/><span>{lang==='ar'?'English':'العربية'}</span></button></div>
       </aside>
@@ -63,7 +64,7 @@ export default function App(){
         <main className="main-content" id="main" tabIndex={-1}>
           {!loaded?fatal?<Empty icon={AlertCircle} title={tr('تعذر تحميل المنصة','Could not load workspace')} desc={fatal} action={<Btn onClick={initialize}><RefreshCw size={17}/>{tr('إعادة المحاولة','Retry')}</Btn>}/>:<div className="loading"><div className="spinner"/>{tr('جاري تجهيز مساحتك…','Preparing your workspace…')}</div>:
           <motion.div key={page} initial={{opacity:0,y:5}} animate={{opacity:1,y:0}} transition={{duration:.19}} className="page">
-            <Suspense fallback={<div className="loading small"><div className="spinner"/></div>}>{page==='dashboard'&&<Dashboard/>}{page==='search'&&<SearchPage key={query} initialQuery={query}/>}{page==='library'&&<Library key={subject+'|'+query+'|'+new URLSearchParams(location.hash.split('?')[1]||'').get('term')} initialSubject={subject} initialQuery={query}/>}
+            <Suspense fallback={<div className="loading small"><div className="spinner"/></div>}>{page==='dashboard'&&<Dashboard/>}{page==='discovery'&&<Discovery/>}{page==='search'&&<SearchPage key={query} initialQuery={query}/>}{page==='library'&&<Library key={subject+'|'+query+'|'+new URLSearchParams(location.hash.split('?')[1]||'').get('term')} initialSubject={subject} initialQuery={query}/>}
             {page==='saved'&&<Saved/>}{page==='planner'&&<Planner/>}{page==='flashcards'&&<Flashcards/>}{page==='exams'&&<Exams key={subject} initialSubject={subject}/>}{page==='gpa'&&<Gpa/>}{page==='labs'&&<Labs initialSlug={subject}/>}{page==='academy'&&<Academy key={subject+'|'+new URLSearchParams(location.hash.split('?')[1]||'').get('chapter')} initialSubject={subject}/>}{page==='focus'&&<Focus/>}{page==='tutor'&&<Tutor/>}{page==='alerts'&&<Alerts/>}{page==='admin'&&<Admin/>}</Suspense>
           </motion.div>}
         </main>

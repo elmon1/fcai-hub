@@ -34,8 +34,13 @@ export function openDb(path) {
     CREATE TABLE IF NOT EXISTS video_marks(uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, video_id TEXT NOT NULL, PRIMARY KEY(uid,video_id));
     CREATE TABLE IF NOT EXISTS lab_books(uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, slug TEXT NOT NULL, readings TEXT NOT NULL DEFAULT '[]', notes TEXT NOT NULL DEFAULT '', complete INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(uid,slug));
     CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY,uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,subject TEXT NOT NULL DEFAULT '',title TEXT NOT NULL,body TEXT NOT NULL,updated TEXT DEFAULT CURRENT_TIMESTAMP);
+    CREATE TABLE IF NOT EXISTS daily_challenges(uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, day TEXT NOT NULL, question_id TEXT NOT NULL, choice INTEGER NOT NULL, points INTEGER NOT NULL, PRIMARY KEY(uid,day));
     CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
   `);
+  const cardColumns=new Set(db.prepare('PRAGMA table_info(flashcards)').all().map(c=>c.name));
+  for(const [name,definition] of [['review_due','INTEGER NOT NULL DEFAULT 0'],['review_interval','INTEGER NOT NULL DEFAULT 0'],['review_count','INTEGER NOT NULL DEFAULT 0']]){
+    if(!cardColumns.has(name))db.exec('ALTER TABLE flashcards ADD COLUMN '+name+' '+definition);
+  }
   return db;
 }
 export function seedQuestions(db, ids) {

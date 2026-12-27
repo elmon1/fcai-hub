@@ -66,4 +66,22 @@ test('student notes support creation, editing, deletion and ownership',async()=>
   await req('/notes/'+id,'DELETE',undefined,otherCookie);r=await req('/me','GET',undefined,studentCookie);assert.equal(r.data.state.notes.length,1);
   r=await req('/notes/'+id,'DELETE',undefined,studentCookie);assert.deepEqual(r.data.notes,[]);
 });
+test('daily discovery hides the answer, scores once, isolates accounts and supports guests',async()=>{
+  const d=await req('/discovery/daily');assert.equal(d.status,200);assert.equal(d.data.account,false);assert.equal(d.data.result,null);assert.ok(!('correct' in d.data.question)&&!('explanation' in d.data.question));assert.equal(d.data.stats.week.length,7);
+  const body={day:d.data.day,id:d.data.question.id,choice:0};
+  const invalid=await req('/discovery/daily','POST',{...body,choice:5},studentCookie);assert.equal(invalid.status,400);
+  const stale=await req('/discovery/daily','POST',{...body,day:'2000-01-01'},studentCookie);assert.equal(stale.status,409);
+  const guest=await req('/discovery/daily','POST',body);assert.equal(guest.status,200);assert.equal(guest.data.account,false);assert.ok(guest.data.result.explanation.ar);
+  const first=await req('/discovery/daily','POST',body,studentCookie);assert.equal(first.status,200);assert.equal(first.data.stats.days,1);assert.equal(first.data.stats.streak,1);
+  const second=await req('/discovery/daily','POST',{...body,choice:1},studentCookie);assert.deepEqual(second.data.result,first.data.result);assert.equal(second.data.stats.points,first.data.stats.points);
+  const persisted=await req('/discovery/daily','GET',undefined,studentCookie);assert.deepEqual(persisted.data.result,first.data.result);assert.equal(persisted.data.stats.week.at(-1).done,true);
+  const other=await req('/discovery/daily','GET',undefined,otherCookie);assert.equal(other.data.result,null);assert.equal(other.data.stats.days,0);
+});
+test('spaced flashcard review computes due dates on the server and protects ownership',async()=>{
+  let r=await req('/flashcards/'+cardId,'PATCH',{rating:'again'},studentCookie);assert.equal(r.status,200);let c=r.data.flashcards.find(c=>c.id===cardId);assert.equal(c.review_count,1);assert.ok(c.review_due>Date.now()+540000&&c.review_due<Date.now()+660000);
+  r=await req('/flashcards/'+cardId,'PATCH',{rating:'easy'},studentCookie);c=r.data.flashcards.find(c=>c.id===cardId);assert.equal(c.review_interval,7);assert.equal(c.review_count,2);assert.ok(c.review_due>Date.now()+6*86400000);
+  const other=await req('/flashcards/'+cardId,'PATCH',{rating:'good'},otherCookie);assert.equal(other.status,404);
+  const invalid=await req('/flashcards/'+cardId,'PATCH',{rating:'madeup'},studentCookie);assert.equal(invalid.status,400);
+  r=await req('/flashcards/'+cardId,'PATCH',{learned:false},studentCookie);assert.equal(r.data.flashcards.find(c=>c.id===cardId).review_due,0);
+});
 test('logout invalidates server session',async()=>{await req('/logout','POST',{},studentCookie);const r=await req('/me','GET',undefined,studentCookie);assert.equal(r.data.user,null);});
