@@ -3,7 +3,7 @@ test('mobile and desktop: real catalog, search, account, saved file and planner'
  const issues:string[]=[];page.on('pageerror',e=>issues.push(e.message));
  await page.setViewportSize({width:1440,height:900});
  await page.goto('/');await expect(page.getByRole('heading',{name:'أهلاً بك في FCAI Hub'})).toBeVisible();
- await expect(page.getByText('784',{exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'784 ملف دراسي',exact:true})).toBeVisible();
  await page.getByRole('button',{name:'استكشف المواد'}).click();await expect(page.getByRole('heading',{name:'المكتبة الدراسية'})).toBeVisible();
  await expect(page.locator('.file-row').first()).toBeVisible();
  await page.getByRole('button',{name:'حفظ الملف'}).first().click();
