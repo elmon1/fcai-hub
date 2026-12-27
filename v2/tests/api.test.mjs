@@ -100,3 +100,16 @@ test('spaced flashcard review computes due dates on the server and protects owne
   r=await req('/flashcards/'+cardId,'PATCH',{learned:false},studentCookie);assert.equal(r.data.flashcards.find(c=>c.id===cardId).review_due,0);
 });
 test('logout invalidates server session',async()=>{await req('/logout','POST',{},studentCookie);const r=await req('/me','GET',undefined,studentCookie);assert.equal(r.data.user,null);});
+
+test('term-two practice: every verified introductory subject has at least four valid questions',async()=>{
+ const ids=['digital-circuits','programming','english-2','technical-writing','computing-economics','computing-society','social-context','math-2','information-systems','physics-2','communication-2'];
+ for(const id of ids){
+  const subject='term2-'+id;
+  const query=await req('/questions?subject='+subject);
+  assert.equal(query.status,200);assert.ok(query.data.questions.length>=4);
+  assert.ok(query.data.questions.every(q=>q.options.length===4&&!('correct' in q)));
+  const r=await req('/practice','POST',{subject,answers:query.data.questions.map(q=>({id:q.id,choice:0}))});
+  assert.equal(r.status,200);assert.equal(r.data.total,query.data.questions.length);
+  assert.ok(r.data.review.every(q=>q.correct>=0&&q.correct<q.options.length&&q.explanation));
+ }
+});

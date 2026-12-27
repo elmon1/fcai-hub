@@ -6,6 +6,8 @@ import {api,blank} from './types';
 import type {Catalog,User,Personal,FileItem,Subject,Question,Review,Notice} from './types';
 
 import {Ctx,useHub} from './hub';
+import {guestKeys,readGuestProgress} from './guestProgress';
+import type {GuestProgress} from './guestProgress';
 import type {Page,Context} from './hub';
 import {dateFormat,Btn,Empty} from './components';
 import {Dashboard} from './pages/Dashboard';
@@ -31,8 +33,11 @@ export default function App(){
   const [lang,setLang]=useState<'ar'|'en'>(()=>localStorage.getItem('fcai-v2-lang')==='en'?'en':'ar');
   const [theme,setTheme]=useState<'light'|'dark'>(()=>localStorage.getItem('fcai-v2-theme')==='light'?'light':'dark');
   const [page,setPage]=useState<Page>(slugPage);const [subject,setSubject]=useState(initialSubject);const [catalog,setCatalog]=useState<Catalog>(emptyCatalog);const [user,setUser]=useState<User|null>(null);const [personal,setPersonal]=useState<Personal>(blank);const [loaded,setLoaded]=useState(false);const [fatal,setFatal]=useState('');const [auth,setAuth]=useState(false);const [menu,setMenu]=useState(false);const [toast,setToast]=useState('');const [globalQ,setGlobalQ]=useState('');const [installEvent,setInstallEvent]=useState<(Event & {prompt:()=>Promise<void>;userChoice:Promise<{outcome:string}>})|null>(null);const [query,setQuery]=useState(()=>new URLSearchParams(location.hash.split('?')[1]||'').get('q')||'');const timer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
+  const [guest,setGuest]=useState(readGuestProgress);
+  useEffect(()=>{const sync=(e:StorageEvent)=>{if(e.key===null||Object.values(guestKeys).some(k=>k===e.key))setGuest(readGuestProgress())};window.addEventListener('storage',sync);return()=>window.removeEventListener('storage',sync)},[]);
   const tr=(ar:string,en:string)=>lang==='ar'?ar:en;
   const notify=(message:string)=>{setToast(message);clearTimeout(timer.current);timer.current=setTimeout(()=>setToast(''),4200)};
+  function saveGuest<K extends keyof GuestProgress>(key:K,value:GuestProgress[K]){setGuest(old=>({...old,[key]:value}));try{localStorage.setItem(guestKeys[key],JSON.stringify(value))}catch{notify(tr('تعذر الحفظ على هذا الجهاز','Could not save on this device'))}}
   const refresh=async()=>{setCatalog(await api<Catalog>('/catalog'));};
   const initialize=async()=>{setFatal('');try{const [c,m]=await Promise.all([api<Catalog>('/catalog'),api<{user:User|null;state:Personal|null}>('/me')]);setCatalog(c);setUser(m.user);setPersonal(m.state||blank);setLoaded(true)}catch(e){setFatal(String((e as Error).message));}};
   useEffect(()=>{initialize();},[]);
@@ -43,7 +48,7 @@ export default function App(){
   const navigate=(next:Page,sub='')=>{setQuery('');setGlobalQ('');setPage(next);setSubject(sub);setMenu(false);location.hash=next+(sub?'?subject='+encodeURIComponent(sub):'');window.scrollTo(0,0);};
   const guard=()=>{if(user)return true;setAuth(true);return false;};
   async function run<T>(work:()=>Promise<T>):Promise<T|undefined>{try{return await work()}catch(e){notify((e as Error).message);return undefined}}
-  const ctx:Context={lang,tr,catalog,user,personal,setPersonal,navigate,guard,notify,run,refresh};
+  const ctx:Context={lang,tr,catalog,user,personal,guest,saveGuest,setPersonal,navigate,guard,notify,run,refresh};
   async function logout(){const result=await run(()=>api('/logout','POST',{}));if(result){setUser(null);setPersonal(blank);navigate('dashboard');notify(tr('تم تسجيل الخروج','Signed out'));}}
   const navButton=(n:typeof navigation[number])=><button key={n.page} className={'nav-link '+(page===n.page?'active':'')} aria-current={page===n.page?'page':undefined} onClick={()=>navigate(n.page)}><n.icon size={19} strokeWidth={1.8}/><span>{tr(n.ar,n.en)}</span>{page===n.page&&<i/>}</button>;
   const activeNav=navigation.find(n=>n.page===page)!;
@@ -65,7 +70,7 @@ export default function App(){
           {!loaded?fatal?<Empty icon={AlertCircle} title={tr('تعذر تحميل المنصة','Could not load workspace')} desc={fatal} action={<Btn onClick={initialize}><RefreshCw size={17}/>{tr('إعادة المحاولة','Retry')}</Btn>}/>:<div className="loading"><div className="spinner"/>{tr('جاري تجهيز مساحتك…','Preparing your workspace…')}</div>:
           <motion.div key={page} initial={{opacity:0,y:5}} animate={{opacity:1,y:0}} transition={{duration:.19}} className="page">
             <Suspense fallback={<div className="loading small"><div className="spinner"/></div>}>{page==='dashboard'&&<Dashboard/>}{page==='discovery'&&<Discovery/>}{page==='search'&&<SearchPage key={query} initialQuery={query}/>}{page==='library'&&<Library key={subject+'|'+query+'|'+new URLSearchParams(location.hash.split('?')[1]||'').get('term')} initialSubject={subject} initialQuery={query}/>}
-            {page==='saved'&&<Saved/>}{page==='planner'&&<Planner/>}{page==='flashcards'&&<Flashcards/>}{page==='exams'&&<Exams key={subject} initialSubject={subject}/>}{page==='gpa'&&<Gpa/>}{page==='labs'&&<Labs initialSlug={subject}/>}{page==='academy'&&<Academy key={subject+'|'+new URLSearchParams(location.hash.split('?')[1]||'').get('chapter')} initialSubject={subject}/>}{page==='focus'&&<Focus/>}{page==='tutor'&&<Tutor/>}{page==='alerts'&&<Alerts/>}{page==='admin'&&<Admin/>}</Suspense>
+            {page==='saved'&&<Saved/>}{page==='planner'&&<Planner/>}{page==='flashcards'&&<Flashcards/>}{page==='exams'&&<Exams key={subject+'|'+(user?.id??'guest')} initialSubject={subject}/>}{page==='gpa'&&<Gpa/>}{page==='labs'&&<Labs initialSlug={subject}/>}{page==='academy'&&<Academy key={subject+'|'+new URLSearchParams(location.hash.split('?')[1]||'').get('chapter')} initialSubject={subject}/>}{page==='focus'&&<Focus/>}{page==='tutor'&&<Tutor/>}{page==='alerts'&&<Alerts/>}{page==='admin'&&<Admin/>}</Suspense>
           </motion.div>}
         </main>
         <footer className="app-footer"><span>FCAI Hub · {tr('جامعة أسيوط الأهلية | مساحة طلابية غير رسمية','Assiut National University | Unofficial student workspace')}</span><span>{tr('بيانات المكتبة','Library data')} {catalog.updated?dateFormat(catalog.updated,lang):'—'}</span></footer>
