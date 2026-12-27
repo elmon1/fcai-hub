@@ -133,6 +133,8 @@ test('term two introductory study and guest history remain separate from the acc
  await expect(page.locator('.modal')).toHaveCount(0);
  await expect(page.locator('.attempt-score')).toHaveCount(0);
  await page.getByRole('button',{name:'تسجيل الخروج'}).click();
+ await expect(page.getByRole('button',{name:'دخول',exact:true})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'أهلاً بك في FCAI Hub'})).toBeVisible();
  await page.goto('/#exams?subject=term2-programming');
  await expect(page.locator('.attempt-score')).toHaveCount(1);
 });
