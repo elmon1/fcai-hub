@@ -182,13 +182,13 @@ export function createApp({dbPath=process.env.DB_PATH||resolve(base,'storage','h
           const rows=db.prepare('SELECT id,question,options FROM questions WHERE subject=? ORDER BY id LIMIT 100').all(subject);
           return json(res,200,{questions:rows.map(q=>({...q,options:JSON.parse(q.options)}))});
         }
-        if(p==='/api/attempts'&&m==='POST'){
-          const u=requireUser(req),b=await readBody(req);if(!subjectValid(b.subject)||!Array.isArray(b.answers)||b.answers.length>100)fail(400,'Invalid attempt');
+        if((p==='/api/attempts'||p==='/api/practice')&&m==='POST'){
+          const guest=p==='/api/practice';const u=guest?null:requireUser(req);if(guest)rate(req,'practice',60);const b=await readBody(req);if(!subjectValid(b.subject)||!Array.isArray(b.answers)||b.answers.length>100)fail(400,'Invalid attempt');
           const rows=db.prepare('SELECT * FROM questions WHERE subject=? ORDER BY id LIMIT 100').all(b.subject);
           if(!rows.length||b.answers.length!==rows.length)fail(400,'Complete all questions');
           const choices=new Map();for(const a of b.answers){if(!Number.isInteger(a?.id)||!Number.isInteger(a?.choice)||choices.has(a.id))fail(400,'Invalid answers');choices.set(a.id,a.choice);}
           const review=rows.map(q=>{const choice=choices.get(q.id),opts=JSON.parse(q.options);if(!Number.isInteger(choice)||choice<0||choice>=opts.length)fail(400,'Invalid answers');return {id:q.id,question:q.question,options:opts,choice,correct:q.correct,explanation:q.explanation};});
-          const score=review.filter(q=>q.choice===q.correct).length;db.prepare('INSERT INTO attempts(uid,subject,score,total) VALUES(?,?,?,?)').run(u.id,b.subject,score,rows.length);return json(res,200,{score,total:rows.length,review,state:sessionState(u.id)});
+          const score=review.filter(q=>q.choice===q.correct).length;if(guest)return json(res,200,{score,total:rows.length,review});db.prepare('INSERT INTO attempts(uid,subject,score,total) VALUES(?,?,?,?)').run(u.id,b.subject,score,rows.length);return json(res,200,{score,total:rows.length,review,state:sessionState(u.id)});
         }
         if(p==='/api/tutor'&&m==='POST'){
           const u=requireUser(req);rate(req,'tutor:'+u.id,8);const b=await readBody(req),q=validate(b.question,1000),subject=String(b.subject||'');if(subject&&!subjectValid(subject))fail(400,'Invalid subject');

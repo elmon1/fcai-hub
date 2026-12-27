@@ -40,6 +40,21 @@ test('quiz answers withheld and server-side assessment saved',async()=>{let r=aw
   r=await req('/attempts','POST',{subject,answers},studentCookie);assert.equal(r.status,200);assert.equal(r.data.total,answers.length);assert.equal(r.data.score,r.data.review.filter(q=>q.choice===q.correct).length);assert.equal(r.data.state.attempts.length,1);
   r=await req('/attempts','POST',{subject,answers:[]},studentCookie);assert.equal(r.status,400);
 });
+test('guest practice scores without exposing account state or saving attempts',async()=>{
+  const questions=(await req('/questions?subject='+subject)).data.questions;
+  const answers=questions.map(q=>({id:q.id,choice:0}));
+  const count=(await req('/me','GET',undefined,studentCookie)).data.state.attempts.length;
+  const r=await req('/practice','POST',{subject,answers});
+  assert.equal(r.status,200);assert.equal(r.data.total,questions.length);
+  assert.equal(r.data.score,r.data.review.filter(q=>q.choice===q.correct).length);
+  assert.ok(!('state' in r.data));assert.ok(r.data.review.every(q=>q.choice===0));
+  const signed=await req('/practice','POST',{subject,answers},studentCookie);
+  assert.equal(signed.status,200);assert.ok(!('state' in signed.data));
+  const bad=await req('/practice','POST',{subject,answers:answers.map(a=>({...a,choice:99}))});
+  assert.equal(bad.status,400);
+  assert.equal((await req('/attempts','POST',{subject,answers})).status,401);
+  assert.equal((await req('/me','GET',undefined,studentCookie)).data.state.attempts.length,count);
+});
 test('tutor fallback searches real catalog without a provider',async()=>{const r=await req('/tutor','POST',{question:'Math',subject},studentCookie);assert.equal(r.status,200);assert.equal(r.data.mode,'resources');assert.equal(r.data.answer,null);assert.ok(r.data.files.length>0);});
 test('admin login, announcement, quiz authoring and safe sync failure',async()=>{let r=await req('/login','POST',{email:'admin@example.test',password:'test-admin-password'});assert.equal(r.status,200);assert.equal(r.data.user.role,'admin');adminCookie=r.cookie;
   r=await req('/admin/announcements','POST',{title:'Notice',body:'A test notice'},adminCookie);assert.equal(r.status,201);

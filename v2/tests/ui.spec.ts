@@ -65,3 +65,32 @@ test('discovery daily quiz, progress persistence, hands-on experiments and mobil
  await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
  expect(issues).toEqual([]);
 });
+
+test('guest practice scoring, planner persistence and chapter exercise on mobile',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('/#exams');
+ await page.getByRole('combobox').first().selectOption('1ykeP52ZKYhF7wgx1eUjxJKbI-JL684XP');
+ await page.getByRole('button',{name:'ابدأ الاختبار'}).click();
+ await expect(page.locator('.question').first()).toBeVisible();
+ for(const field of await page.locator('.question').all())await field.getByRole('radio').first().check();
+ await page.getByRole('button',{name:'إرسال الإجابات'}).click();
+ await expect(page.locator('.quiz-result')).toBeVisible();
+ await expect(page.locator('.modal')).toHaveCount(0);
+ await expect(page.locator('.question-review').first()).toBeVisible();
+ await page.goto('/#planner');
+ await page.getByLabel('عنوان المهمة').fill('مراجعة كضيف');
+ await page.getByRole('button',{name:'إضافة مهمة'}).click();
+ await expect(page.getByText('مراجعة كضيف',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'تغيير حالة المهمة'}).click();
+ await page.reload();
+ await expect(page.locator('.task-row.done')).toContainText('مراجعة كضيف');
+ await page.getByRole('button',{name:'حذف المهمة'}).click();
+ await expect(page.getByText('مراجعة كضيف',{exact:true})).toHaveCount(0);
+ await page.goto('/#academy');
+ await expect(page.locator('.chapter-practice')).toBeVisible();
+ await page.getByRole('button',{name:'تلميح',exact:true}).click();
+ await expect(page.locator('.chapter-practice').getByRole('status')).toBeVisible();
+ await page.getByRole('button',{name:'اكشف الحل بالتفصيل'}).click();
+ await expect(page.locator('.chapter-practice').getByRole('status')).toContainText('x ≥ −3');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+});
