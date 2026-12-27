@@ -22,7 +22,7 @@ For development, run `npm run api` and `npm run dev` in two terminals. Vite prox
 Copy `.env.example` to `.env` and set optional values. Run `npm start` (the start command loads .env when present).
 
 - `ADMIN_EMAIL` and `ADMIN_PASSWORD`: creates an initial administrator only when the identity does not already exist. Use a dedicated email and a unique password of at least 12 characters. Existing student accounts cannot be automatically promoted. Never commit secrets.
-- `DRIVE_API_URL`: Google's Apps Script HTTPS web app URL from the original project. The admin may manually sync the library; invalid or failed sync preserves the existing snapshot. The original Google Drive files are linked directly, not copied into this project.
+- Public catalog: `server/library.safe.json` contains reviewed educational links. Raw Apps Script sync is paused because it does not establish individual file permissions. The original Drive files are linked, not copied; access still follows Drive permissions.
 - `GEMINI_API_KEY` and `GEMINI_MODEL`: optional server-only configuration. Without both values the tutor is a related-resource search. It uses titles/metadata only, **not PDF contents**. Do not send personal data to the tutor. Verify model availability and provider costs before enabling.
 - `DB_PATH`: persistent SQLite file location. Back up this database with SQLite's backup tooling or while the app is stopped.
 - `PUBLIC_ORIGIN`: externally accessible origin such as https://your-domain.example, needed for correct origin checking behind proxies. Set `NODE_ENV=production` or `COOKIE_SECURE=1` only with HTTPS.
@@ -42,13 +42,13 @@ Docker image defaults to secure cookies for HTTPS production. For a local-only D
 ## Implemented
 
 - Arabic/English shell, RTL/LTR, dark/light, desktop and mobile layouts.
-- Original published library index (784 files; 18 known term-one credits), and term-two introductory subjects; term, subject, category and media filters.
+- Reviewed catalog (1,370 links, 1,078 term one and 292 term two; 18 known term-one credits); term, subject, category and media filters.
 - Real account registration and login with salted scrypt passwords, opaque hashed session tokens, HttpOnly cookies, database-enforced user ownership, basic rate limiting and origin checks.
 - Saved files, study completion and recent opens.
 - Study planner, reviewed flashcards, server-scored quizzes and attempt history.
 - GPA calculator, cumulative and target calculators; original grade scale, not official.
 - Native versions of all nine existing physics experiments, with interactive models and workbooks.
-- Admin-only announcements, new practice questions, overview and manual Drive sync.
+- Admin-only announcements, new practice questions, overview and reviewed catalog publication.
 - Resource-search tutor with optional configurable server-side Gemini generation.
 - Node built-in SQLite and HTTP backend, React/TypeScript/Vite frontend, Motion and Lucide icons.
 
@@ -61,11 +61,11 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-The browser smoke test checks registration, resource saving, planner persistence, RTL/LTR, theming and mobile overflow. API tests use an independent in-memory database and the original library snapshot. They cover catalog, auth, per-user isolation, activity, task CRUD, flashcards, grades, grading quizzes server-side, tutor search fallback, admin actions, CSRF origin checks and logout.
+The browser smoke test checks registration, resource saving, planner persistence, RTL/LTR, theming and mobile overflow. API tests use an independent in-memory database and the reviewed library snapshot. They cover catalog, auth, per-user isolation, activity, task CRUD, flashcards, grades, grading quizzes server-side, tutor search fallback, admin actions, CSRF origin checks and logout.
 
 ## Release limitations
 
-The current release is a tested initial V2, not a complete production launch. Live Apps Script sync and Gemini generation require configuration and integration testing. No password reset/email verification, email delivery, push notifications, PDF-grounded AI, real-time classroom features or PWA/offline synchronization yet. Registration is open; add institution verification/invite policies and more robust distributed rate limiting before a public launch. SQLite deployment is single-instance; do not share one file across multiple replicas. Quiz content starts with a small set of original practice questions, not an official exam bank. Original course files remain in Drive; legacy lab paths redirect to the new lab. Local V1 preferences/progress are not migrated. English interface is supported; existing Arabic content and sample questions are not machine-translated.
+The current release is a tested initial V2, not a complete production launch. Unaudited Apps Script sync is paused. Gemini generation requires configuration and integration testing. No password reset/email verification, email delivery, push notifications, PDF-grounded AI, real-time classroom features or PWA/offline synchronization yet. Registration is open; add institution verification/invite policies and more robust distributed rate limiting before a public launch. SQLite deployment is single-instance; do not share one file across multiple replicas. Quiz content starts with a small set of original practice questions, not an official exam bank. Original course files remain in Drive; legacy lab paths redirect to the new lab. Local V1 preferences/progress are not migrated. English interface is supported; existing Arabic content and sample questions are not machine-translated.
 
 ## V2.1 — Assiut National University academic expansion (2026-12-27)
 
@@ -86,3 +86,9 @@ The original published metadata snapshot remains in use. A revised Drive endpoin
 - Three hands-on computing playgrounds (8-bit binary, AND/OR/XOR logic truth tables, bubble sort), a six-question reveal-and-reflect deck, and a dashboard next-lesson suggestion derived from actual saved marks.
 - Server-side spaced flashcard scheduling (again/hard/good/easy) with additive migration, per-user ownership, due date and review history counters. Old cards are not deleted.
 - Motion respects reduced-motion preferences, with mobile layouts. No new external providers, credentials, or services. Expanded Drive catalog remains pending approval; only the previous published metadata is bundled.
+
+## V2.5 — reviewed public catalog (2026-12-27)
+
+- Individually verified anyone-reader permissions for 1,370 educational links (1,078 term one, 292 term two; 111 videos, 9 audio). 138 ambiguous/sensitive/unsupported entries were held out. No file content was copied, no Drive sharing permissions changed.
+- The reviewed snapshot is the public API source of truth; unchecked legacy cached snapshots and raw Apps Script sync cannot replace it. Existing account data remains intact; activity for withheld files is simply omitted from the public-facing catalog views. New catalog releases require a fresh reviewed snapshot and publication approval.
+- A permission snapshot is not a perpetual access guarantee; Drive remains authoritative if a file or its permissions change.

@@ -1,8 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 export const config = JSON.parse(readFileSync(new URL('./catalog.json', import.meta.url),'utf8'));
-const snapshotPath = process.env.LIBRARY_SNAPSHOT || fileURLToPath(new URL('../../data/library.json',import.meta.url));
-export const snapshot = JSON.parse(readFileSync(snapshotPath,'utf8'));
+// Only the user-approved, individually verified snapshot can feed the public V2 catalog.
+export const snapshot = JSON.parse(readFileSync(new URL('./library.safe.json',import.meta.url),'utf8'));
 export const norm = s => String(s ?? '').normalize('NFKC').toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي');
 const safeId = id => /^[a-zA-Z0-9_-]{1,150}$/.test(id);
 export function buildCatalog(raw) {

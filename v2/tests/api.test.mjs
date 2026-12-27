@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { createApp } from '../server/index.mjs';
 
 let server, base, subject, file, studentCookie, otherCookie, taskId, cardId, adminCookie;
-before(async()=>{server=createApp({dbPath:':memory:',options:{ADMIN_EMAIL:'admin@example.test',ADMIN_PASSWORD:'test-admin-password'}});await new Promise(r=>server.listen(0,'127.0.0.1',r));base='http://127.0.0.1:'+server.address().port;});
+before(async()=>{server=createApp({dbPath:':memory:',options:{ADMIN_EMAIL:'admin@example.test',ADMIN_PASSWORD:'test-admin-password',DRIVE_API_URL:'https://script.google.com/macros/s/never-fetch/exec'}});await new Promise(r=>server.listen(0,'127.0.0.1',r));base='http://127.0.0.1:'+server.address().port;});
 after(async()=>{await new Promise(r=>server.close(r));});
 async function req(path,method='GET',body,cookie,origin){const response=await fetch(base+'/api'+path,{method,headers:{...(body!==undefined?{'content-type':'application/json'}:{}),...(cookie?{cookie}:{}),...(origin?{origin}:{})},body:body===undefined?undefined:JSON.stringify(body)});return {status:response.status,data:await response.json(),cookie:response.headers.get('set-cookie')?.split(';')[0],setCookie:response.headers.get('set-cookie')};}
-test('catalog preserves both terms and known 18 credit hours; search filters & pagination',async()=>{let r=await req('/catalog');assert.equal(r.status,200);assert.equal(r.data.subjects.length,25);assert.equal(r.data.subjects.reduce((n,s)=>n+s.credits,0),18);assert.equal(r.data.total,784);assert.equal(r.data.subjects.filter(s=>s.term===1).reduce((n,s)=>n+s.count,0),784);assert.equal(r.data.subjects.filter(s=>s.term===2).reduce((n,s)=>n+s.count,0),0);;subject=r.data.subjects[0].id;
+test('catalog preserves both terms and known 18 credit hours; search filters & pagination',async()=>{let r=await req('/catalog');assert.equal(r.status,200);assert.equal(r.data.subjects.length,25);assert.equal(r.data.subjects.reduce((n,s)=>n+s.credits,0),18);assert.equal(r.data.total,1370);assert.equal(r.data.subjects.filter(s=>s.term===1).reduce((n,s)=>n+s.count,0),1078);assert.equal(r.data.subjects.filter(s=>s.term===2).reduce((n,s)=>n+s.count,0),292);assert.equal(r.data.review.approved,1370);assert.equal(r.data.review.held,138);subject=r.data.subjects[0].id;
   r=await req('/files?subject='+subject);assert.equal(r.data.files.length,Math.min(r.data.total,40));assert.ok(r.data.files.every(f=>f.subject===subject));file=r.data.files[0].id;assert.match(r.data.files[0].url,/^https:\/\/drive\.google\.com\/file\/d\//);
   const search=await req('/files?q='+encodeURIComponent('zznonexistentxx'));assert.equal(search.data.total,0);
 });
@@ -63,7 +63,7 @@ test('admin login, announcement, quiz authoring and safe sync failure',async()=>
   r=await req('/admin/sync','POST',{},adminCookie);assert.equal(r.status,503);
 });
 test('term filtering, media security and legacy lab redirect',async()=>{
-  const r=await req('/files?term=2');assert.equal(r.data.total,0);assert.ok(r.data.files.every(f=>f.term===2));const videos=await req('/files?media=video');assert.equal(videos.data.total,7);const audio=await req('/files?media=audio');assert.equal(audio.data.total,9);
+  const r=await req('/files?term=2');assert.equal(r.data.total,292);assert.ok(r.data.files.every(f=>f.term===2));const videos=await req('/files?media=video');assert.equal(videos.data.total,111);const audio=await req('/files?media=audio');assert.equal(audio.data.total,9);
   const h=await fetch(base+'/api/health');assert.match(h.headers.get('content-security-policy'),/frame-src https:\/\/www.youtube-nocookie.com https:\/\/drive.google.com/);
   const redir=await fetch(base+'/physics-1-lab/experiments/01-simple-pendulum.html',{redirect:'manual'});assert.equal(redir.status,302);assert.equal(redir.headers.get('location'),'/#labs?subject=01-simple-pendulum');
 });
@@ -112,4 +112,14 @@ test('term-two practice: every verified introductory subject has at least four v
   assert.equal(r.status,200);assert.equal(r.data.total,query.data.questions.length);
   assert.ok(r.data.review.every(q=>q.correct>=0&&q.correct<q.options.length&&q.explanation));
  }
+});
+
+test('published catalog contains only reviewed unique educational link records',async()=>{
+ const all=[];for(let offset=0;offset<1370;offset+=40){const r=await req('/files?offset='+offset);assert.equal(r.status,200);all.push(...r.data.files);}
+ assert.equal(all.length,1370);assert.equal(new Set(all.map(f=>f.id)).size,1370);
+ assert.ok(all.every(f=>f.url==='https://drive.google.com/file/d/'+f.id+'/view'));
+ assert.ok(all.every(f=>!/\.(?:zip|rar|7z|exe|apk|msi|bat|cmd)$/i.test(f.name)));
+ assert.ok(all.every(f=>!f.trail.some(t=>t.includes('تلخيصات طلاب'))));
+ const admin=await req('/admin/overview','GET',undefined,adminCookie);assert.equal(admin.data.syncConfigured,false);
+ assert.equal((await req('/admin/sync','POST',{},adminCookie)).status,503);
 });

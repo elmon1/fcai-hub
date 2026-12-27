@@ -30,8 +30,10 @@ export function createApp({dbPath=process.env.DB_PATH||resolve(base,'storage','h
   const db=openDb(dbPath);seedQuestions(db,config.subjects.map(s=>s.id));seedSupplementary(db);
   const env={...process.env,...options};
   const secure=env.COOKIE_SECURE==='1'||env.NODE_ENV==='production';
-  let catalog=buildCatalog(snapshot);
-  try{const value=db.prepare("SELECT value FROM settings WHERE key='catalog'").get()?.value;if(value){const cached=buildCatalog(JSON.parse(value));if(cached.files.length>=catalog.files.length && cached.updated>=catalog.updated)catalog=cached;}}catch{}
+  const catalog=buildCatalog(snapshot);
+  if(catalog.files.length!==snapshot.review?.approved)throw Error('Reviewed catalog count mismatch');
+  const approvedFileIds=new Set(catalog.files.map(f=>f.id));
+  // Do not load legacy unaudited catalog caches. Keep saved history in SQLite, but only expose approved resources.
   const adminEmail=env.ADMIN_EMAIL, adminPassword=env.ADMIN_PASSWORD;
   if(adminEmail&&adminPassword){
     if(adminPassword.length<12)throw Error('ADMIN_PASSWORD must be >=12 characters');
@@ -47,7 +49,7 @@ export function createApp({dbPath=process.env.DB_PATH||resolve(base,'storage','h
   function setSession(res,uid){const token=randomBytes(32).toString('hex');db.prepare('DELETE FROM sessions WHERE expires<=?').run(Date.now());db.prepare('INSERT INTO sessions(token,uid,expires) VALUES(?,?,?)').run(tokenHash(token),uid,Date.now()+7*864e5);res.setHeader('Set-Cookie','fcai_session='+token+'; HttpOnly; SameSite=Lax; Path=/; Max-Age=604800'+(secure?'; Secure':''));}
   function requireUser(req){const u=current(req);if(!u)fail(401,'Sign in required');return u;}
   function admin(req){const u=requireUser(req);if(u.role!=='admin')fail(403,'Admin only');return u;}
-  const activity=uid=>db.prepare('SELECT file_id,saved,completed,opened FROM activity WHERE uid=?').all(uid);
+  const activity=uid=>db.prepare('SELECT file_id,saved,completed,opened FROM activity WHERE uid=?').all(uid).filter(a=>approvedFileIds.has(a.file_id));
   function sessionState(uid){return {activity:activity(uid),tasks:db.prepare('SELECT * FROM tasks WHERE uid=? ORDER BY done,due,id DESC').all(uid),flashcards:db.prepare('SELECT * FROM flashcards WHERE uid=? ORDER BY learned,id DESC').all(uid),grades:db.prepare('SELECT subject,grade FROM grades WHERE uid=?').all(uid),attempts:db.prepare('SELECT * FROM attempts WHERE uid=? ORDER BY id DESC LIMIT 25').all(uid),watched:db.prepare('SELECT video_id FROM video_marks WHERE uid=?').all(uid).map(r=>r.video_id),labBooks:db.prepare('SELECT slug,readings,notes,complete FROM lab_books WHERE uid=?').all(uid).map(r=>({...r,readings:JSON.parse(r.readings)})),notes:db.prepare('SELECT id,subject,title,body,updated FROM notes WHERE uid=? ORDER BY updated DESC,id DESC').all(uid)};}
   const announce=()=>[...db.prepare('SELECT id,title,body,created FROM announcements ORDER BY id DESC LIMIT 30').all(),...catalog.announcements];
   const server=createServer(async(req,res)=>{
@@ -82,7 +84,7 @@ export function createApp({dbPath=process.env.DB_PATH||resolve(base,'storage','h
           return json(res,200,{day,question:publicQuestion(q),result:saved?dailyResult(q,saved.choice):guestResult,stats:statsFor(rows,day),account:!!u});
         }
         if(p==='/api/health'&&m==='GET')return json(res,200,{ok:true,files:catalog.files.length});
-        if(p==='/api/catalog'&&m==='GET')return json(res,200,{subjects:catalog.subjects,categories:[...new Set(catalog.files.map(f=>f.category).filter(Boolean))],total:catalog.files.length,updated:catalog.updated,grades:config.grades,labs:config.labs,announcements:announce(),aiEnabled:!!(env.GEMINI_API_KEY&&env.GEMINI_MODEL)});
+        if(p==='/api/catalog'&&m==='GET')return json(res,200,{subjects:catalog.subjects,categories:[...new Set(catalog.files.map(f=>f.category).filter(Boolean))],total:catalog.files.length,updated:catalog.updated,review:{discovered:snapshot.review.discovered,approved:snapshot.review.approved,held:snapshot.review.held},grades:config.grades,labs:config.labs,announcements:announce(),aiEnabled:!!(env.GEMINI_API_KEY&&env.GEMINI_MODEL)});
         if(p==='/api/files'&&m==='GET'){
           const q=url.searchParams.get('q')||'',subject=url.searchParams.get('subject')||'',category=url.searchParams.get('category')||'',term=url.searchParams.get('term')||'',media=url.searchParams.get('media')||'';
           if(q.length>250)fail(400,'Search too long');
@@ -204,16 +206,15 @@ export function createApp({dbPath=process.env.DB_PATH||resolve(base,'storage','h
           }
           return json(res,200,{answer,warning,files,mode:answer?'ai':'resources'});
         }
-        if(p==='/api/admin/overview'&&m==='GET'){admin(req);return json(res,200,{users:db.prepare('SELECT count(*) n FROM users').get().n,questions:db.prepare('SELECT count(*) n FROM questions').get().n,attempts:db.prepare('SELECT count(*) n FROM attempts').get().n,files:catalog.files.length,syncConfigured:!!env.DRIVE_API_URL,announcements:db.prepare('SELECT * FROM announcements ORDER BY id DESC').all()});}
+        if(p==='/api/admin/overview'&&m==='GET'){admin(req);return json(res,200,{users:db.prepare('SELECT count(*) n FROM users').get().n,questions:db.prepare('SELECT count(*) n FROM questions').get().n,attempts:db.prepare('SELECT count(*) n FROM attempts').get().n,files:catalog.files.length,syncConfigured:false,announcements:db.prepare('SELECT * FROM announcements ORDER BY id DESC').all()});}
         if(p==='/api/admin/announcements'&&m==='POST'){admin(req);const b=await readBody(req);db.prepare('INSERT INTO announcements(title,body) VALUES(?,?)').run(validate(b.title,150),validate(b.body,3000));return json(res,201,{ok:true});}
         if(/^\/api\/admin\/announcements\/\d+$/.test(p)&&m==='DELETE'){admin(req);db.prepare('DELETE FROM announcements WHERE id=?').run(Number(p.split('/').pop()));return json(res,200,{ok:true});}
         if(p==='/api/admin/questions'&&m==='POST'){admin(req);const b=await readBody(req);if(!subjectValid(b.subject)||!Array.isArray(b.options)||b.options.length!==4||!Number.isInteger(b.correct)||b.correct<0||b.correct>3)fail(400,'Invalid question');db.prepare('INSERT INTO questions(subject,question,options,correct,explanation) VALUES(?,?,?,?,?)').run(b.subject,validate(b.question,500),JSON.stringify(b.options.map(o=>validate(o,300))),b.correct,validate(b.explanation,1000));return json(res,201,{ok:true});}
         if(p==='/api/admin/sync'&&m==='POST'){
-          const u=admin(req);rate(req,'sync:'+u.id,2,60000);if(!env.DRIVE_API_URL)fail(503,'Configure DRIVE_API_URL first');
-          const target=new URL(env.DRIVE_API_URL);if(target.protocol!=='https:'||target.hostname!=='script.google.com')fail(503,'Drive endpoint must be an HTTPS Apps Script URL');
-          target.searchParams.set('action','all');target.searchParams.set('refresh','1');let raw;
-          try{const response=await fetch(target,{signal:AbortSignal.timeout(30000)});if(!response.ok)throw Error();raw=await response.json();if(raw.ok===false)throw Error();const next=buildCatalog(raw);if(next.files.length < catalog.files.length || (catalog.subjects.some(s=>s.term===2 && s.count>0) && !next.subjects.some(s=>s.term===2 && s.count>0)))throw Error('Incomplete Drive snapshot');db.prepare("INSERT INTO settings(key,value) VALUES('catalog',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(JSON.stringify(raw));catalog=next;}catch{fail(502,'Drive sync failed; previous catalog preserved');}
-          return json(res,200,{files:catalog.files.length});
+          admin(req);
+          // The old Apps Script response has no per-file permission evidence. Never install raw snapshots.
+          fail(503,'Library updates require a reviewed and approved snapshot.');
+
         }
         return json(res,404,{error:'Not found'});
       }

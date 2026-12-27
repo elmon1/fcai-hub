@@ -3,7 +3,7 @@ test('mobile and desktop: real catalog, search, account, saved file and planner'
  const issues:string[]=[];page.on('pageerror',e=>issues.push(e.message));
  await page.setViewportSize({width:1440,height:900});
  await page.goto('/');await expect(page.getByRole('heading',{name:'أهلاً بك في FCAI Hub'})).toBeVisible();
- await expect(page.getByRole('button',{name:'784 ملف دراسي',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'1,370 ملف دراسي',exact:true})).toBeVisible();
  await page.getByRole('button',{name:'استكشف المواد'}).click();await expect(page.getByRole('heading',{name:'المكتبة الدراسية'})).toBeVisible();
  await expect(page.locator('.file-row').first()).toBeVisible();
  await page.getByRole('button',{name:'حفظ الملف'}).first().click();
@@ -45,7 +45,7 @@ test('learning academy, native lab readings, Drive preview and mobile responsive
  const slider=page.getByRole('slider');await slider.fill('0.8');await page.getByRole('button',{name:'سجّل قراءة محاكاة'}).click();await expect(page.locator('.lab-table tbody tr')).toHaveCount(2);
  await page.getByRole('button',{name:'حفظ الدفتر'}).click();await page.reload();await expect(page.locator('.lab-table tbody tr')).toHaveCount(2);
  await page.getByRole('button',{name:'دليل التجربة'}).click();await expect(page.locator('.guide-content')).toContainText('g = 4π² × slope');
- await page.goto('/#library');await page.getByRole('button',{name:/الترم الثاني/}).click();await expect(page.locator('.result-label')).toContainText('0');await page.getByRole('button',{name:/الترم الأول/}).click();
+ await page.goto('/#library');await page.getByRole('button',{name:/الترم الثاني/}).click();await expect(page.locator('.result-label')).toContainText('292');await expect(page.locator('.file-row').first()).toBeVisible();await page.getByRole('button',{name:/الترم الأول/}).click();
  await page.getByRole('button',{name:'معاينة الملف'}).first().click();await expect(page.getByRole('dialog',{name:'معاينة الملف'})).toBeVisible();await expect(page.locator('.preview-modal iframe')).toHaveAttribute('src',/drive.google.com\/file\/d\//);await page.getByRole('button',{name:'إغلاق المعاينة'}).click();
  for(const hash of ['#academy','#labs','#labs?subject=01-simple-pendulum','#focus','#library']){await page.setViewportSize({width:390,height:844});await page.goto('/'+hash);await expect(page.locator('.page-heading')).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy()}
  expect(issues).toEqual([]);
